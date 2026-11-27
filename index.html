@@ -301,7 +301,7 @@ button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
     </div>
     <label class="tip"><input type="checkbox" id="tips"> Show tips during the game</label>
     <button class="big-btn" id="start" type="button">START</button>
-    <small id="ver">Version 1.84</small>
+    <small id="ver">Version 1.85</small>
   </section>
 
   <section class="screen" id="setup" hidden>
@@ -344,7 +344,7 @@ button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
       </div>
     </div>
     <button class="lback" id="lback" type="button">BACK</button>
-    <small class="lver" id="lver">Version 1.84</small>
+    <small class="lver" id="lver">Version 1.85</small>
   </section>
 
   <section class="screen" id="dbg" hidden>
@@ -410,7 +410,7 @@ button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
     <div class="row"><button class="big-btn" id="qyes" type="button">QUIT TO MENU</button><button class="big-btn" id="qno" type="button" style="background:#2f6fe0">KEEP PLAYING</button></div>
     <button class="big-btn alt" id="qmove" type="button">MOVE CONTROLS</button>
     <div class="qsw"><button id="qsh" type="button" aria-label="Switch hit"></button><span id="qshl">BATS RIGHT</span></div>
-    <small class="lver" id="qver">Version 1.84</small>
+    <small class="lver" id="qver">Version 1.85</small>
   </section>
 
   <section class="screen" id="final" hidden>
@@ -1877,7 +1877,7 @@ function wildPitch() {
 function resetPlay(keepF) {
   S.cpuRunning = false; S.cpuRunTo = 0; S.animStart = null; S.gatherT = 0; S.windT = 0; S.thrWait = 0; S.pivot = false; S.quick = false; S.queued = null; S.followT = 0; S.followId = null; S.freePlay = false; S.autoRun = 0; S.safeHold = 0;
   if (!keepF) { S.F = homePos(); S.F.P.x = S.pOff || 0; ['1B', '2B', '3B'].forEach(function (id) { var hs = holdSpot(id); S.F[id].x = hs[0]; S.F[id].y = hs[1]; }); } /* basemen start each pitch holding their runners */
-  S.ctl = 'P'; S.pSteer = false; S.holder = null; S.thr = null; S.playT = 0; S.rd = null; S.cpuChase = null; S.cpuThrow = 0; S.thrFrom = null; S.thrT = 0; S.live = null; S.wildWait = false; S.holdT = 0;
+  S.ctl = 'P'; S.pSteer = false; S.holder = null; S.thr = null; S.playT = 0; S.rd = null; S.cpuChase = null; S.ofChase = null; S.cpuThrow = 0; S.thrFrom = null; S.thrT = 0; S.live = null; S.wildWait = false; S.holdT = 0;
 }
 function defenseHuman() { return !S.ai[pitSide()]; }
 function switchOk() { return !!S && !S.over && S.phase === 'ready' && !S.ball; } /* between pitches only (version 1.81) */
@@ -2001,7 +2001,7 @@ function defense(inp) {
   var cov = coverers(), live = !!(S.holder || S.thr), bb = S.bb;
   var deep = !!bb && !S.holder && !S.thr && Math.sqrt(bb.x * bb.x + bb.y * bb.y) > 100; /* ball in the outfield */
   Object.keys(cov).forEach(function (id) {
-    if ((id === S.ctl && defenseHuman() && !(id === 'P' && cov[id] === 1 && !S.pSteer)) || id === S.holder || id === S.cpuChase) return; /* the computer's thrower goes straight back to his base; your pitcher covers first by himself until you steer him (version 1.71) */
+    if ((id === S.ctl && defenseHuman() && !(id === 'P' && cov[id] === 1 && !S.pSteer)) || id === S.holder || id === S.cpuChase || id === S.ofChase) return; /* the computer's thrower goes straight back to his base; your pitcher covers first by himself until you steer him (version 1.71) */
     var k = cov[id];
     /* first baseman and catcher go to their bags at once; the others once someone has the ball, it reaches the outfield, or a runner is coming */
     var go = live || deep || id === '1B' || id === 'C' || (id === 'P' && k === 4) || S.runners.some(function (r) { return alive(r) && !r.lead && r.to === k; });
@@ -2010,7 +2010,7 @@ function defense(inp) {
   });
   if (!defenseHuman()) { cpuDefense(); return; }
   var ctl = S.ctl;
-  if (!S.holder && !S.thr && !S.wildWait && S.bb && !S.bb.gone) chaseBall(ctl); else if (S.holder) S.cpuChase = null; /* teammates you are not steering play the ball on their own */
+  if (!S.holder && !S.thr && !S.wildWait && S.bb && !S.bb.gone) chaseBall(ctl); else if (S.holder) { S.cpuChase = null; S.ofChase = null; } /* teammates you are not steering play the ball on their own */
   if (inp.btn) {
     if (S.holder === ctl) {
       if (!inp.dir) requestThrow('P');
@@ -2162,30 +2162,45 @@ function rundown(hid, hp) {
 var HOME_STAND = [0, 2.3];
 function playAtHome() { return forceHome() || S.runners.some(function (r) { return alive(r) && !r.trot && !r.lead && r.to === 4 && r.to > r.at; }); }
 function forceHome() { return S.runners.some(function (r) { return alive(r) && r.forced && r.fb === 4; }); }
-function pickChaser(ex) {
+function pickChaser(ex, group) {
   var bb = S.bb, best = null, bt = 1e9, slow = bb.v < 0.35;
   var noC = forceHome(), skip = function (id) { return id === ex || (noC && id === 'C'); }; /* whoever can reach it first goes for it; if that's the pitcher, the first baseman covers first, and the other way round (user, Nov 14, version 1.72) */
-  if (S.live && S.live.kind === 'wild') return skip('C') ? null : 'C'; /* wild pitch: only the catcher chases it (you, if you steer him); the pitcher covers home (version 1.68) */
-  /* anyone who can reach the ball goes for it; infielders only while it is still in the infield, beyond that it's the outfield's ball */
+  if (S.live && S.live.kind === 'wild') return group === 'of' ? null : skip('C') ? null : 'C'; /* wild pitch: only the catcher chases it (you, if you steer him); the pitcher covers home (version 1.68) */
+  /* infielders and outfielders are picked separately (user, Nov 27, version 1.85): group 'inf' is the infielders, the pitcher and the catcher,
+     group 'of' the outfielders; with no group, the infield pick if anyone there can get it, else the outfield's */
+  if (!group) return pickChaser(ex, 'inf') || pickChaser(ex, 'of');
+  if (group === 'inf' && !bb.bunt && Math.sqrt(bb.x * bb.x + bb.y * bb.y) > 112) return null; /* once it is past the infield it's the outfield's ball */
   FIELDERS.forEach(function (f) {
-    if (skip(f.id)) return;
+    if (skip(f.id) || (group === 'of') !== isOF(f.id)) return;
     var it = intercept(f.id);
-    if (f.inf && !slow && Math.sqrt(it.x * it.x + it.y * it.y) > 112) return;
+    if (group === 'of') { if (it.t < bt) { bt = it.t; best = f.id; } return; }
+    if (it.t >= 240) return; /* can't get there */
+    if (f.inf && !slow && Math.sqrt(it.x * it.x + it.y * it.y) > 112) return; /* infielders only while it is still in the infield */
     if (f.id === 'P' && !slow && !bb.bunt) { var mx = it.x / 10.5, my = (it.y - 61.6) / 7; if (mx * mx + my * my > 1) return; } /* pitcher covers the mound's dirt; on a bunt he goes at once */
     if (it.t < bt) { bt = it.t; best = f.id; }
   });
-  if (!best) FIELDERS.forEach(function (f) { if (skip(f.id)) return; var it = intercept(f.id); if (it.t < bt) { bt = it.t; best = f.id; } });
-  /* bunts go to whoever gets there first (the catcher's pounce is counted in his speed) */
-  if (S.live && S.live.kind === 'wild' && !skip('C')) best = 'C';
   return best;
 }
-/* send that fielder after the ball: about 0.2 s to react; the catcher pounces on bunts */
+/* send fielders after the ball: about 0.2 s to react; the catcher pounces on bunts.
+   One infielder and one outfielder go at once (user, Nov 27, version 1.85): S.cpuChase is the one playing it (the infielder if one can get it),
+   S.ofChase the outfielder coming in behind him. An infielder once sent keeps after it while the ball is in the infield, even a step short,
+   running to cut off its path; once it is past the infield he stops (and covers his base). An outfielder never takes it from him */
+function infielder(id) { return !!id && !isOF(id); }
 function chaseBall(ex) {
-  var bb = S.bb;
-  if (!S.cpuChase || S.cpuChase === ex || S.playT % 20 === 0) S.cpuChase = pickChaser(ex);
+  var bb = S.bb, wild = S.live && S.live.kind === 'wild', inField = Math.sqrt(bb.x * bb.x + bb.y * bb.y) <= 112;
+  var keep = infielder(S.cpuChase) && S.cpuChase !== ex && !wild && inField;
+  if (!keep && (!S.cpuChase || S.cpuChase === ex || S.playT % 20 === 0 || (infielder(S.cpuChase) && !inField))) S.cpuChase = pickChaser(ex);
+  if (!wild && (!S.ofChase || S.ofChase === ex || S.playT % 20 === 0)) S.ofChase = pickChaser(ex, 'of'); else if (wild) S.ofChase = null;
+  if (S.ofChase === S.cpuChase) S.ofChase = null;
   if (!S.cpuChase) return null;
-  var ip = intercept(S.cpuChase);
-  if (S.playT > 12) moveToward(S.cpuChase, ip.x, ip.y, FSPD * (bb.bunt && S.cpuChase === 'C' ? 1.35 : 1));
+  if (S.playT > 12) {
+    var ip = intercept(S.cpuChase);
+    if (ip.t >= 240 && infielder(S.cpuChase)) { /* a step short: run at the closest point on the ball's path ahead of it */
+      var f = S.F[S.cpuChase], ax = f.x - bb.x, ay = f.y - bb.y, k = Math.max(0, ax * bb.ux + ay * bb.uy); ip = { x: bb.x + bb.ux * k, y: bb.y + bb.uy * k };
+    }
+    moveToward(S.cpuChase, ip.x, ip.y, FSPD * (bb.bunt && S.cpuChase === 'C' ? 1.35 : 1));
+    if (S.ofChase) { var io = intercept(S.ofChase); moveToward(S.ofChase, io.x, io.y, FSPD); }
+  }
   return S.cpuChase;
 }
 function cpuDefense() {
@@ -2340,7 +2355,7 @@ function playMotion(dIn, free) {
     if (!S.holder) {
       var dd2 = Math.sqrt(bb.x * bb.x + bb.y * bb.y);
       if (bb.y > 0 && dd2 >= fenceR(bb.x / dd2)) { if (free) bb.wall = true; wallHit(dd2); if (!free && S.phase !== 'batted') return 'stop'; }
-      if (backstops(bb) && S.wildWait) { S.wildWait = false; S.ctl = 'C'; S.cpuChase = null; } /* wild pitch: the catcher takes over once it hits the wall */
+      if (backstops(bb) && S.wildWait) { S.wildWait = false; S.ctl = 'C'; S.cpuChase = null; S.ofChase = null; } /* wild pitch: the catcher takes over once it hits the wall */
       if (Math.abs(bb.x) > 150) { bb.x = bb.x < 0 ? -150 : 150; bb.v = 0; }
     }
   }
@@ -2917,7 +2932,7 @@ function frame(now) {
    as { a, b, r }: ticks a..b, r = [[tick, input], ...] where the input changes (the first entry is at a). */
 var SB_URL = 'https://vllofxlevtzdnzlfpdgr.supabase.co', SB_KEY = 'sb_publishable_ruxvfVbnWPwaM2QzUkuEYg_YBlgSCom';
 var SB_JS = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.3/dist/umd/supabase.js';
-var PROTO = '1.84'; /* only games on the same build are listed; must match the version label (1.00 was version 100) */
+var PROTO = '1.85'; /* only games on the same build are listed; must match the version label (1.00 was version 100) */
 var NET = {
   id: Math.random().toString(36).slice(2, 10), name: '', sb: null, lobby: null, ch: null, live: false, hosting: false, asked: null, reqs: {}, oppName: '', oppId: null, pend: null, lastP: null, changed: false,
   log: {}, oppAck: 0, lastSent: 0, lastResend: 0, stepOk: true, stallAt: 0, wait: null, WAIT_MS: 30000, waitUntil: 0, shownSec: -1,

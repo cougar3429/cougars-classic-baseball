@@ -570,6 +570,13 @@ CHECKS = {
   res.atThird = on(); T.until(() => S.half === 1 && S.phase === 'ready', 900); res.nextHalf = on();
   return { ok: res.lights === 3 && res.atThird === 3 && res.nextHalf === 0, res }; }""",
 
+"infield and outfield picked separately (version 1.85): on a grounder one infielder and one outfielder go at once; a sent infielder keeps after it while it's in the infield (it used to switch to the left fielder at the first re-check); an outfielder never takes it from him there": r"""() => { const res = {};
+  for (const human of [false, true]) { T.start(human ? false : true); const S = T.C.S; T.put([]); T.hit(20, 1.6); const f3 = { x: S.F['3B'].x, y: S.F['3B'].y }, lf = { x: S.F.LF.x, y: S.F.LF.y };
+    let both = false, ofTook = false; for (let i = 0; i < 300 && S.phase === 'batted' && !S.holder; i++) { T.C.tick();
+      if (S.playT > 30 && S.cpuChase === '3B' && S.ofChase === 'LF') both = true; if (Math.hypot(S.bb.x, S.bb.y) <= 112 && S.cpuChase === 'LF') ofTook = true; }
+    res[human ? 'you' : 'cpu'] = { both, ofTook, holder: S.holder, lfMoved: Math.hypot(S.F.LF.x - lf.x, S.F.LF.y - lf.y) > 5 || S.holder === '3B' }; }
+  return { ok: ['you', 'cpu'].every(k => res[k].both && !res[k].ofTook && res[k].holder === '3B'), res }; }""",
+
 'third out on a force wipes the run; on a tag it counts': r"""() => {
   T.start(true); let S = T.C.S; T.put([3]); S.runners.forEach(r => { r.lead = false; r.to = null; }); S.outs = 2; T.I.snapRunners(); S.phase = 'batted'; S.live = { kind: 'hit', still: 0 }; S.bb = T.I.mkBall(0, 60); T.I.batterToFirst(false);
   let r3 = S.runners.find(r => r.at === 3); r3.to = 4; r3.p = 0.999; S.playRuns = 0; T.I.moveRunners(); T.I.runnerOut(S.batR, 'Forced out at first', true); const afterForce = S.score.you;
