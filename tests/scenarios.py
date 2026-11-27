@@ -577,6 +577,23 @@ CHECKS = {
     res[human ? 'you' : 'cpu'] = { both, ofTook, holder: S.holder, lfMoved: Math.hypot(S.F.LF.x - lf.x, S.F.LF.y - lf.y) > 5 || S.holder === '3B' }; }
   return { ok: ['you', 'cpu'].every(k => res[k].both && !res[k].ofTook && res[k].holder === '3B'), res }; }""",
 
+"double play and triple play (version 1.86): their own call and fanfare; the crowd cheers when the home team turns it, boos when the visitors do; a triple gets the bigger fanfare and three rounds": r"""() => { const res = {}, c = n => (window.__ccb.sfxCount || {})[n] || 0;
+  const play = (outs, homeDef) => { T.start(!homeDef); const S = T.C.S; S.half = homeDef ? 0 : 1; T.until(() => S.phase === 'ready', 600);
+    const b = { dp: c('dpfare'), tp: c('tpfare'), ch: c('cheer'), bo: c('boo'), tc: c('tpcheer'), tb: c('tpboo') };
+    S.playOuts = outs; S.outs = outs === 3 ? 3 : 2; S.phase = 'batted'; S.live = { kind: 'hit', still: 0 }; T.I.endLive('out', 'Force at second');
+    return { toast: T.toast(), dp: c('dpfare') - b.dp, tp: c('tpfare') - b.tp, cheer: c('cheer') - b.ch, boo: c('boo') - b.bo, tpcheer: c('tpcheer') - b.tc, tpboo: c('tpboo') - b.tb }; };
+  res.dpHome = play(2, true); res.dpVis = play(2, false); res.tpHome = play(3, true); res.tpVis = play(3, false);
+  const ok = res.dpHome.toast.startsWith('DOUBLE PLAY!') && res.dpHome.dp === 1 && res.dpHome.cheer === 1 && res.dpVis.boo === 1 && res.dpVis.cheer === 0
+    && res.tpHome.toast.startsWith('TRIPLE PLAY!') && res.tpHome.tp === 1 && res.tpHome.tpcheer === 1 && res.tpVis.tpboo === 1 && res.tpHome.dp === 0;
+  return { ok, res }; }""",
+
+"second base on a steal (version 1.86): whoever covers second takes the throw on the front edge of the bag, 3 ft toward home, and stays there": r"""() => { const res = {};
+  for (const human of [true, false]) { T.start(!human); const S = T.C.S; T.put([1]); T.run(60); const r = S.runners.find(x => !x.bat); r.lead = false; r.go = false; r.at = 1; r.to = 2; r.p = 0.15;
+    S.phase = 'batted'; S.live = { kind: 'steal', still: 0 }; S.bb = T.I.mkBall(0, -21); T.I.giveBall('C'); S.ctl = 'C'; S.playT = 0; if (human) T.press('u');
+    let at = null; for (let i = 0; i < 300; i++) { T.C.tick(); if (S.holder === '2B' && !at) { at = [S.F['2B'].x, S.F['2B'].y]; T.run(20); at.push(S.F['2B'].y); break; } }
+    res[human ? 'you' : 'cpu'] = at && at.map(v => +v.toFixed(1)); }
+  return { ok: ['you', 'cpu'].every(k => res[k] && Math.abs(res[k][0]) < 0.6 && Math.abs(res[k][1] - 124.3) < 0.6 && Math.abs(res[k][2] - 124.3) < 0.6), res }; }""",
+
 'third out on a force wipes the run; on a tag it counts': r"""() => {
   T.start(true); let S = T.C.S; T.put([3]); S.runners.forEach(r => { r.lead = false; r.to = null; }); S.outs = 2; T.I.snapRunners(); S.phase = 'batted'; S.live = { kind: 'hit', still: 0 }; S.bb = T.I.mkBall(0, 60); T.I.batterToFirst(false);
   let r3 = S.runners.find(r => r.at === 3); r3.to = 4; r3.p = 0.999; S.playRuns = 0; T.I.moveRunners(); T.I.runnerOut(S.batR, 'Forced out at first', true); const afterForce = S.score.you;
