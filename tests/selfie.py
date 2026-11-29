@@ -1,6 +1,6 @@
 """Coach selfie checks (version 1.01). Needs network access to cdn.jsdelivr.net (the face check library and a sample photo).
 
-  1. The face check on test photos: a real face passes; noise, a plain shape, a dark photo and a blurred photo fail with the right message.
+  1. The face check on test photos: a real face passes, and so does one with glare across the eyes (the quick check misses it, the accurate one finds it, version 1.98); noise, a plain shape, a dark photo and a blurred photo fail with the right message.
   2. The camera screen end to end with Chromium's fake camera: the title screen SELFIE button opens it, SNAP checks the photo,
      USE IT saves it on the phone, the thumbnails show it, and in a 1-player game your team's HUD portrait is your selfie
      (happy when you score, mad when the computer scores) while the computer keeps the cartoon coach.
@@ -26,6 +26,7 @@ MAKE = """async (url) => {
   const real = (g) => g.drawImage(im, sx * s, sy * s, 900 * s, 675 * s, 0, 0, 640, 480);
   const out = {};
   out.real = mk(real);
+  out.glare = mk((g) => { real(g); g.fillStyle = 'rgba(255,240,255,0.85)'; g.fillRect(150, 150, 340, 70); });  // glare across the eyes: the quick check misses it (version 1.98)
   out.dark = mk((g) => { real(g); g.fillStyle = 'rgba(0,0,0,0.75)'; g.fillRect(0, 0, 640, 480); });
   out.blur = mk((g) => { g.filter = 'blur(3px)'; real(g); });
   out.noise = mk((g) => { const d = g.createImageData(640, 480); for (let i = 0; i < d.data.length; i++) d.data[i] = i % 4 === 3 ? 255 : Math.random() * 255; g.putImageData(d, 0, 0); });
@@ -50,6 +51,7 @@ def main():
         r = pg.evaluate(CHECK)
         print('face check:', r)
         if not r['real']['ok']: problems.append(f"a real face failed the check: {r['real']}")
+        if not r['glare']['ok']: problems.append(f"a face with glare across the eyes failed (the accurate check should find it, version 1.98): {r['glare']}")
         for k, want in (('noise', 'No face'), ('blob', 'No face'), ('dark', 'dark'), ('blur', 'blurry')):
             if r[k]['ok'] or want not in r[k]['msg']: problems.append(f'{k}: expected "{want}", got {r[k]}')
         if r['real'].get('bytes', 99999) > 20000: problems.append(f"selfie too big to send: {r['real']['bytes']} characters")
