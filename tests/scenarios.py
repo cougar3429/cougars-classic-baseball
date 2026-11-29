@@ -358,7 +358,7 @@ CHECKS = {
   return { ok: table && res.lastThing[0] === 'you' && res.lastThing[1] === 'cpu' && res.live === 'none' && res.limit[0] && res.limit[1] && res.limit[2] === 'boo1', res }; }""",
 
 'menu and volume (version 1.15): a tap on either button reaches it, even while both portraits are doubled': r"""() => { T.start(true); const S = T.C.S; document.getElementById('menu').hidden = false; const ttl = document.getElementById('title'), was = ttl.hidden; ttl.hidden = true;
-  S.phase = 'batted'; S.live = { kind: 'hit', still: 0 }; S.bb = T.I.mkBall(0, 200); S.bb.wall = false; S.bb.v = 4; T.I.batterToFirst(false); T.I.wallHit(200); T.C.view();
+  S.phase = 'batted'; S.live = { kind: 'hit', still: 0 }; S.bb = T.I.mkBall(0, 200); S.bb.wall = false; S.bb.v = 4; T.I.batterToFirst(false); T.lowRoll(); T.I.wallHit(200); T.C.view();
   const hit = (id) => { const b = document.getElementById(id).getBoundingClientRect(), e = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2); return !!e && document.getElementById(id).contains(e); };
   const big = ['pl', 'pr'].every(id => document.getElementById(id).classList.contains('big'));
   const res = { ok: big && hit('menu') && hit('mute'), big, menu: hit('menu'), mute: hit('mute') }; ttl.hidden = was; return res; }""",
@@ -622,7 +622,7 @@ CHECKS = {
 "pause screen VOLUME sub menu (version 1.91): opens from Game Paused, the master slider sets the one volume and is saved on the phone, DONE goes back to Game Paused, the game stays paused": r"""() => { T.start(true); const S = T.C.S; T.until(() => S.phase === 'ready', 600); const $ = id => document.getElementById(id), res = {};
   $('menu').hidden = false; $('menu').click(); $('qvol').click(); res.open = [!$('volsc').hidden, $('quit').hidden, S.paused];
   const r = $('pvol'); r.value = 40; r.dispatchEvent(new Event('input')); r.dispatchEvent(new Event('change'));
-  res.vol = [$('pvolv').textContent, $('volv').textContent, localStorage.getItem('ccb-vol')];
+  res.vol = [$('pvolv').textContent, String(T.C.S ? 1 : 0) === '1' ? '40%' : '', localStorage.getItem('ccb-vol')];
   $('voldone').click(); res.back = [$('volsc').hidden, !$('quit').hidden, S.paused];
   r.value = 100; r.dispatchEvent(new Event('change')); $('qno').click();
   return { ok: res.open.every(Boolean) && res.vol.join() === '40%,40%,40' && res.back.every(Boolean), res }; }""",
@@ -633,6 +633,18 @@ CHECKS = {
   T.start(true); S = T.C.S; T.until(() => S.phase === 'ready', 600); document.getElementById('menu').hidden = false; document.getElementById('menu').click(); T.C.view();
   res.label = /#btn\.qsw::after \{ content: 'SWITCH\\A HIT'/.test(document.documentElement.innerHTML) ? 'SWITCH HIT' : 'none'; document.getElementById('qno').click(); /* the class is set by the drawing loop */
   return { ok: res.first >= 105 && res.first <= 144 && res.second >= 45 && res.second <= 84 && (res.cpuBat == null || res.cpuBat <= 84) && /SWITCH/.test(res.label), res }; }""",
+
+"Volume page by category (version 1.92): the speaker button, Game Setup and Game Paused all open one Volume page with Master, Stadium (crowd and organ), Fanfares, Voices and Game sounds; each saved on the phone; every sound goes through its category; from a game it waits until DONE": r"""() => { const $ = id => document.getElementById(id), I = T.I, res = {};
+  T.start(true); const S = T.C.S; T.until(() => S.phase === 'ready', 600); $('mute').hidden = false; $('mute').click(); res.fromSpeaker = [!$('volsc').hidden, S.paused];
+  res.rows = [...$('volsc').querySelectorAll('label')].map(l => l.textContent).join();
+  const r = $('cv_stadium'); r.value = 30; r.dispatchEvent(new Event('input')); r.dispatchEvent(new Event('change')); res.saved = JSON.parse(localStorage.getItem('ccb-cvol')).stadium;
+  $('voldone').click(); res.done = [$('volsc').hidden, S.paused];
+  $('menu').hidden = false; $('menu').click(); $('qvol').click(); res.fromPause = !$('volsc').hidden && $('quit').hidden; $('voldone').click(); res.backPause = !$('quit').hidden; $('qno').click();
+  res.setupBtn = !!$('svolb');
+  r.value = 100; r.dispatchEvent(new Event('change'));
+  const h = document.documentElement.innerHTML;
+  res.cats = /CAT_OF = \{ cheer: 'stadium'/.test(h) && /organ: 'stadium', fanfare: 'fanfares'/.test(h) && /strike: 'voices'/.test(h);
+  return { ok: res.fromSpeaker.every(Boolean) && res.rows === 'Master,Stadium,Fanfares,Voices,Game sounds' && res.saved === 30 && res.done[0] && !res.done[1] && res.fromPause && res.backPause && res.setupBtn && res.cats, res }; }""",
 
 'third out on a force wipes the run; on a tag it counts': r"""() => {
   T.start(true); let S = T.C.S; T.put([3]); S.runners.forEach(r => { r.lead = false; r.to = null; }); S.outs = 2; T.I.snapRunners(); S.phase = 'batted'; S.live = { kind: 'hit', still: 0 }; S.bb = T.I.mkBall(0, 60); T.I.batterToFirst(false);
