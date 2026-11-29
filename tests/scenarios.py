@@ -611,6 +611,14 @@ CHECKS = {
 "long crowd boos are one continuous sound (version 1.89): grand slam 5.5 s, triple play 8 s; not copies back to back": r"""() => { const h = document.documentElement.innerHTML;
   return { ok: /slamboo: function \(t\) \{ SFX\.boo\(t, 5\.5\); \}/.test(h) && /tpboo: function \(t\) \{ SFX\.boo\(t, 8\); \}/.test(h) && /boo: function \(t, len\)/.test(h) }; }""",
 
+"organ and crowd sounds (version 1.90): six organ tunes picked at random (the three new ones, Clap-Along with the whole-stand clap); every tune and the boos with voices play without errors": r"""() => { const I = T.I, res = { tunes: Object.keys(I.ORGAN || {}), errors: [] }; I.audio();
+  const run = (name, fn) => { try { fn(); } catch (e) { res.errors.push(name + ': ' + e); } };
+  res.tunes.forEach(k => run(k, () => I.ORGAN[k](0.1)));
+  ['boo', 'slamboo', 'tpboo', 'organ'].forEach(k => run(k, () => I.SFX[k](0.1)));
+  const h = document.documentElement.innerHTML;
+  res.pool = (h.match(/var ORGAN_TUNES = \[([^\]]*)\]/) || [])[1];
+  return { ok: res.tunes.join() === 'g1,g2,g3,n1,n2,n3' && !res.errors.length && res.pool === "'g1', 'g2', 'g3', 'n1', 'n2', 'n3'" && /crowdClap\(t \+ x \* b, 0\.32, 32\)/.test(h) && /booVoices\(t, dur\)/.test(h), res }; }""",
+
 'third out on a force wipes the run; on a tag it counts': r"""() => {
   T.start(true); let S = T.C.S; T.put([3]); S.runners.forEach(r => { r.lead = false; r.to = null; }); S.outs = 2; T.I.snapRunners(); S.phase = 'batted'; S.live = { kind: 'hit', still: 0 }; S.bb = T.I.mkBall(0, 60); T.I.batterToFirst(false);
   let r3 = S.runners.find(r => r.at === 3); r3.to = 4; r3.p = 0.999; S.playRuns = 0; T.I.moveRunners(); T.I.runnerOut(S.batR, 'Forced out at first', true); const afterForce = S.score.you;

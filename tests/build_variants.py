@@ -15,7 +15,7 @@ GAME = HERE.parent / 'index.html'
 OUT = HERE / 'build'
 
 # internal functions the scenario scripts call through window.__ccbi
-HOOKS = ['intercept', 'armFor', 'tryContact', 'packIn', 'unpackIn', 'switchOk', 'murmurPlaying', 'runnerOut', 'foulReturn', 'startTrot', 'commitRuns', 'endLive', 'batterToFirst', 'moveRunners',
+HOOKS = ['audio', 'intercept', 'armFor', 'tryContact', 'packIn', 'unpackIn', 'switchOk', 'murmurPlaying', 'runnerOut', 'foulReturn', 'startTrot', 'commitRuns', 'endLive', 'batterToFirst', 'moveRunners',
          'settleRunners', 'snapRunners', 'resetPlay', 'mkBall', 'homeWins', 'wallHit', 'giveBall', 'takeLeads',
          'gameOver', 'afterResult', 'callPick', 'pickSettled', 'endGame', 'wildPitch', 'flipStart', 'flipOpp', 'flipStop', 'bobbleP', 'brkOn', 'moveToward']
 
@@ -39,6 +39,7 @@ def apply(src, pairs, name):
 
 def with_hooks(src):
     names = [n for n in HOOKS if f'function {n}(' in src]
+    names += [n for n in ('ORGAN', 'SFX') if f'var {n} = {{' in src]  # sound objects, so tests can run every tune
     expose = 'window.__ccbi = { ' + ', '.join(f'{n}: {n}' for n in names) + ' };\n'
     marker = 'window.__ccb = {'
     if src.count(marker) != 1:

@@ -302,7 +302,7 @@ button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
     </div>
     <label class="tip"><input type="checkbox" id="tips"> Show tips during the game</label>
     <button class="big-btn" id="start" type="button">START</button>
-    <small id="ver">Version 1.89</small>
+    <small id="ver">Version 1.90</small>
   </section>
 
   <section class="screen" id="setup" hidden>
@@ -345,7 +345,7 @@ button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
       </div>
     </div>
     <button class="lback" id="lback" type="button">BACK</button>
-    <small class="lver" id="lver">Version 1.89</small>
+    <small class="lver" id="lver">Version 1.90</small>
   </section>
 
   <section class="screen" id="dbg" hidden>
@@ -411,7 +411,7 @@ button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
     <div class="row"><button class="big-btn" id="qyes" type="button">QUIT TO MENU</button><button class="big-btn" id="qno" type="button" style="background:#2f6fe0">KEEP PLAYING</button></div>
     <button class="big-btn alt" id="qmove" type="button">MOVE CONTROLS</button>
     <div class="qsw"><span id="qshh">Tap the red button to switch hit</span><span id="qshl">BATS RIGHT</span></div> <!-- the game's own red button, in its usual spot, switches (user, Nov 28, version 1.88) -->
-    <small class="lver" id="qver">Version 1.89</small>
+    <small class="lver" id="qver">Version 1.90</small>
   </section>
 
   <section class="screen" id="final" hidden>
@@ -916,12 +916,51 @@ function cheerSnd(t, dur, peak) {
   [0.25, 0.6].forEach(function (o, i) { var g = gain(); var s = t + o; env(g, s, 0.05, 0.03, 0.25, 0.1); var w = osc('sine', 1900 + i * 300, s, s + 0.45, g); w.frequency.exponentialRampToValueAtTime(2600 + i * 200, s + 0.3); });
 }
 /* a short shout from one voice: a buzzy source through three moving formant filters (the OUT and SAFE calls' method) */
-function voice(t, dur, f0, fm, cons) {
-  var g = gain(), end = env(g, t + 0.03, 1.3, 0.03, dur * 0.55, dur * 0.4), src = A.createGain();
+/* crowd clapping and applause, built once as sound clips (user, Nov 29, version 1.90; worked out on the sound board) */
+var CLAPC = {};
+function handInto(d, o, sr, f0, Q, tau, amp) { /* one clap: noise through a band-pass filter (the same kind of filter the game's clap uses), decaying */
+  var w0 = 2 * Math.PI * f0 / sr, al = Math.sin(w0) / (2 * Q), a0 = 1 + al, b0 = al / a0, b2 = -al / a0, a1 = -2 * Math.cos(w0) / a0, a2 = (1 - al) / a0, x1 = 0, x2 = 0, y1 = 0, y2 = 0, n = Math.min(d.length - o, Math.floor(tau * 7));
+  for (var i = 0; i < n; i++) { var x = (Math.random() * 2 - 1) * Math.exp(-i / tau), y = b0 * x + b2 * x2 - a1 * y1 - a2 * y2; x2 = x1; x1 = x; y2 = y1; y1 = y; d[o + i] += y * amp; }
+}
+function soften(d, sr) { /* take the hiss off the top, like hands heard from across a stadium: two passes of a gentle low-pass around 2500 Hz */
+  var k = 1 - Math.exp(-2 * Math.PI * 2500 / sr); for (var pass = 0; pass < 2; pass++) { var y = 0; for (var i = 0; i < d.length; i++) { y += (d[i] - y) * k; d[i] = y; } }
+}
+function clapBuf(spread, hands) {
+  var key = spread.toFixed(2) + ':' + hands + ':' + Math.floor(Math.random() * 4); if (CLAPC[key]) return CLAPC[key];
+  var sr = A.sampleRate, win = 0.07 + spread * 0.3, len = Math.ceil(sr * (win + 0.45)), b = A.createBuffer(1, len, sr), d = b.getChannelData(0);
+  for (var h = 0; h < hands; h++) {
+    var r = Math.random(), o = Math.floor((r < 0.7 ? Math.random() * 0.45 : 0.45 + Math.random() * 0.55) * win * sr); /* most hands near the beat, some early or late */
+    handInto(d, o, sr, 750 + Math.random() * 700, 1.1 + Math.random() * 0.6, sr * (0.006 + Math.random() * 0.01), 0.4 + Math.random() * 0.6);
+  }
+  var tail = Math.floor(sr * 0.4), lp = 0; for (var i = 0; i < tail && i < len; i++) { lp += ((Math.random() * 2 - 1) - lp) * 0.08; d[i + Math.floor(win * sr * 0.3)] += lp * 0.18 * Math.sqrt(hands / 28) * Math.exp(-i / (sr * 0.12)); } /* the echo off the stands */
+  soften(d, sr);
+  for (var e = 0, j = 0; j < len; j++) e = Math.max(e, Math.abs(d[j])); for (j = 0; j < len; j++) d[j] = d[j] / (e || 1) * 0.9;
+  CLAPC[key] = b; return b;
+}
+function crowdClap(t, peak, hands, spread) { var s = A.createBufferSource(), g = gain(); s.buffer = clapBuf(spread || 0, hands || 28); g.gain.value = (peak || 0.3) * 0.9; s.connect(g); s.start(t); }
+/* applause: claps landing everywhere, no beat left */
+function applause(t, dur, peak) {
+  var sr = A.sampleRate, len = Math.ceil(sr * dur), bf = A.createBuffer(1, len, sr), d = bf.getChannelData(0), n = Math.floor(dur * 90);
+  for (var h = 0; h < n; h++) { var x = Math.random(), amp = (0.3 + Math.random() * 0.7) * (x < 0.1 ? x / 0.1 : x > 0.55 ? Math.max(0, (1 - x) / 0.45) : 1);
+    handInto(d, Math.floor(x * (len - sr * 0.1)), sr, 750 + Math.random() * 700, 1.1 + Math.random() * 0.6, sr * (0.006 + Math.random() * 0.01), amp); }
+  soften(d, sr);
+  for (var e = 0, j = 0; j < len; j++) e = Math.max(e, Math.abs(d[j])); for (j = 0; j < len; j++) d[j] = d[j] / (e || 1) * 0.9;
+  var src = A.createBufferSource(), g = gain(); src.buffer = bf; g.gain.value = peak || 0.35; src.connect(g); src.start(t);
+}
+/* single voices booing inside the crowd boo (user, Nov 29, version 1.90) */
+function booVoices(t, len) {
+  var n = Math.round(len * 2.2);
+  for (var i = 0; i < n; i++) {
+    var s = t + 0.15 + Math.random() * Math.max(0.2, len - 1.4), d = 0.7 + Math.random() * 0.7, f = 115 + Math.random() * 80;
+    voice(s, d, [f, f * 1.12, f * 0.78], [[330 + Math.random() * 40, 290, 6, 1], [880 + Math.random() * 60, 800, 8, 0.45], [2250, 2150, 10, 0.12]], Math.random() < 0.6 ? 'b' : '', 0.22 + Math.random() * 0.16);
+  }
+}
+function voice(t, dur, f0, fm, cons, pk) {
+  var g = gain(), end = env(g, t + 0.03, pk || 1.3, 0.03, dur * 0.55, dur * 0.4), src = A.createGain();
   var o = osc('sawtooth', f0[0], t + 0.03, end, src); o.frequency.linearRampToValueAtTime(f0[1], t + 0.03 + dur * 0.3); o.frequency.exponentialRampToValueAtTime(f0[2], end);
   var lfo = A.createOscillator(), lg = A.createGain(); lfo.frequency.value = 5.5; lg.gain.value = 6; lfo.connect(lg); lg.connect(o.detune); lfo.start(t); lfo.stop(end + 0.05);
   fm.forEach(function (f) { var bp = A.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = f[2]; bp.frequency.setValueAtTime(f[0], t + 0.03); bp.frequency.exponentialRampToValueAtTime(f[1], end); var fg = A.createGain(); fg.gain.value = f[3] * 4; src.connect(bp); bp.connect(fg); fg.connect(g); });
-  if (cons === 'b') boom(t, 120, 70, 0.05, 0.5); /* the lips' pop */
+  if (cons === 'b') boom(t, 120, 70, 0.05, 0.5 * (pk || 1.3) / 1.3); /* the lips' pop */
   else { var ng = gain(), nn = A.createOscillator(); env(ng, t, 0.12, 0.01, 0.05, 0.04); nn.type = 'sine'; nn.frequency.value = 240; nn.connect(ng); nn.start(t); nn.stop(t + 0.15); } /* the n's hum */
 }
 var SFX = {
@@ -987,6 +1026,7 @@ var SFX = {
     var pk = A.createBiquadFilter(); pk.type = 'peaking'; pk.frequency.value = 320; pk.gain.value = 8; pk.Q.value = 1;
     var g = gain(); lp.connect(pk); pk.connect(g); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.32, t + 0.35); g.gain.setValueAtTime(0.32, t + dur * 0.6); g.gain.exponentialRampToValueAtTime(0.0001, end);
     for (var i = 0; i < 12; i++) { var f = 95 + Math.random() * 70; var s = t + Math.random() * 0.15; var o = osc('sawtooth', f, s, end, lp, (Math.random() - 0.5) * 30); o.frequency.setValueAtTime(f, s + dur * 0.5); o.frequency.exponentialRampToValueAtTime(f * 0.88, end); }
+    booVoices(t, dur); /* single Boo! voices mixed in (user, Nov 29, version 1.90) */
   },
   slide: function (t) {
     var n = noise(1.2); var bp = A.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 0.8; bp.frequency.setValueAtTime(1800, t); bp.frequency.exponentialRampToValueAtTime(450, t + 1.0);
@@ -1015,13 +1055,45 @@ var SFX = {
   foul: function (t) { var g = gain(); env(g, t, 0.14, 0.005, 0.06, 0.04); osc('square', 740, t, t + 0.12, g); var g2 = gain(); env(g2, t + 0.1, 0.14, 0.005, 0.08, 0.05); osc('square', 494, t + 0.1, t + 0.25, g2); },
   toss: function (t) { var n = noise(0.2); var bp = A.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 2.5; bp.frequency.setValueAtTime(900, t); bp.frequency.exponentialRampToValueAtTime(1800, t + 0.12); var g = gain(); n.connect(bp); bp.connect(g); env(g, t, 0.2, 0.02, 0.03, 0.1); n.start(t); },
   click: function (t) { var g = gain(); env(g, t, 0.12, 0.002, 0.02, 0.04); osc('square', 1200, t, t + 0.08, g); },
-  organ: function (t) {
-    var pick = Math.floor(Math.random() * 3);
-    if (pick === 0) { seq([[[72], 0, 0.5], [[74], 0.5, 0.5], [[76], 1, 0.5], [[79], 1.5, 0.5], [[81], 2, 0.5], [[84, 79, 76, 60], 2.5, 3]], 168, t); cheerSnd(t + 2.6 * 60 / 168, 1.6, 0.22); }
-    else if (pick === 1) { var b = 60 / 140; seq([[[76, 72], 0, 0.45], [[76, 72], 1, 0.45], [[79, 76], 3, 0.4], [[79, 76], 3.5, 0.4], [[81, 77], 4, 0.9]], 140, t); [5.5, 6.5, 8.5, 9, 9.5].forEach(function (x) { clap(t + x * b); }); }
-    else { var bars = [[48, [64, 67, 72]], [53, [65, 69, 72]], [55, [65, 67, 71]], [48, [64, 67, 72]]], list = []; bars.forEach(function (bb, i) { var s = i * 3; list.push([[bb[0]], s, 0.9]); list.push([bb[1], s + 1, 0.6]); list.push([bb[1], s + 2, 0.6]); }); seq(list, 150, t, 0.06); seq([[[76], 0, 3], [[77], 3, 2], [[81], 5, 1], [[79], 6, 3], [[72], 9, 3]], 150, t, 0.1); }
+  /* organ tunes (user, Nov 29, version 1.90): one of six, picked at random. The game's three (Clap-Along now with the whole-stand crowd clap),
+     and the three new ones worked out on the sound board: Rev It Up, Let's Go, Ballpark Shuffle. Made here, no credit needed */
+  organ: function (t) { var k = ORGAN_TUNES[Math.floor(Math.random() * ORGAN_TUNES.length)]; ORGAN[k](t); }
+};
+var ORGAN = {
+  g1: function (t) { seq([[[72], 0, 0.5], [[74], 0.5, 0.5], [[76], 1, 0.5], [[79], 1.5, 0.5], [[81], 2, 0.5], [[84, 79, 76, 60], 2.5, 3]], 168, t); cheerSnd(t + 2.6 * 60 / 168, 1.6, 0.22); },
+  g2: function (t) { var b = 60 / 140; seq([[[76, 72], 0, 0.45], [[76, 72], 1, 0.45], [[79, 76], 3, 0.4], [[79, 76], 3.5, 0.4], [[81, 77], 4, 0.9]], 140, t); [5.5, 6.5, 8.5, 9, 9.5].forEach(function (x) { crowdClap(t + x * b, 0.32, 32); }); },
+  g3: function (t) { var bars = [[48, [64, 67, 72]], [53, [65, 69, 72]], [55, [65, 67, 71]], [48, [64, 67, 72]]], list = []; bars.forEach(function (bb, i) { var s = i * 3; list.push([[bb[0]], s, 0.9]); list.push([bb[1], s + 1, 0.6]); list.push([bb[1], s + 2, 0.6]); }); seq(list, 150, t, 0.06); seq([[[76], 0, 3], [[77], 3, 2], [[81], 5, 1], [[79], 6, 3], [[72], 9, 3]], 150, t, 0.1); },
+  n1: function (t) {
+    var riff = [[0, 0, 0.45], [3, 0.5, 0.45], [5, 1, 0.45], [7, 1.5, 0.9], [5, 2.5, 0.45], [3, 3, 0.9]], bpm = 90, at = t, R = 7;
+    for (var r = 0; r < R; r++) {
+      var beat = 60 / bpm, key = 60 + r, pk = 0.09 + r * 0.005, lose = Math.max(0, (r - 2) / (R - 2));
+      riff.forEach(function (n) { organNote(midi(key + n[0]), at + n[1] * beat, n[2] * beat, pk); });
+      if (r < R - 1) for (var k = 0; k < 4; k++) crowdClap(at + k * beat, 0.3 + r * 0.03, 22 + r * 4, lose * lose);
+      at += 4 * beat; bpm *= 1.25;
+    }
+    applause(at - 4 * 60 / (bpm / 1.25), 3.2, 0.42); /* the last time round the beat is gone: just applause */
+    [72, 76, 79, 84].forEach(function (m) { organNote(midi(m + R - 1), at, 1.4, 0.08); });
+  },
+  n2: function (t) {
+    var bpm = 150, beat = 60 / bpm, at = t;
+    [0, 2].forEach(function (up, i) {
+      seq([[[67 + up, 72 + up], 0, 0.4], [[67 + up, 72 + up], 0.5, 0.4], [[69 + up, 74 + up], 1, 0.4], [[71 + up, 76 + up], 1.5, 0.4], [[72 + up, 79 + up], 2, 1.5]], bpm, at, 0.1);
+      [4, 5, 6, 6.5, 7].forEach(function (x) { crowdClap(at + x * beat, 0.32, 34); });
+      at += 8 * beat;
+    });
+    seq([[[60, 67, 72, 76, 79], 0, 3]], bpm, at, 0.08); if (!clip('cheer', at + 0.1, 0.6)) cheerSnd(at + 0.1, 2.2, 0.22);
+  },
+  n3: function (t) {
+    var bpm = 132, beat = 60 / bpm, walk = [48, 52, 55, 57, 58, 57, 55, 52], chords = [[64, 67, 70], [64, 67, 70], [65, 69, 72], [65, 69, 72], [64, 67, 70], [64, 67, 70], [67, 71, 74], [64, 67, 72]], roots = [0, 0, 5, 5, 0, 0, 7, 0];
+    for (var bar = 0; bar < 8; bar++) {
+      var s = t + bar * 4 * beat;
+      for (var k = 0; k < 4; k++) { var w = walk[(k + (bar % 2) * 4)] + roots[bar]; organNote(midi(w), s + k * beat, beat * 0.8, 0.09); }
+      [1, 3].forEach(function (k) { chords[bar].forEach(function (m) { organNote(midi(m), s + k * beat + beat * 0.33, beat * 0.5, 0.06); }); crowdClap(s + k * beat, 0.26, 28); });
+    }
+    seq([[[60, 64, 67, 70, 72], 0, 2.5]], bpm, t + 32 * beat, 0.08);
   }
 };
+var ORGAN_TUNES = ['g1', 'g2', 'g3', 'n1', 'n2', 'n3'];
 /* pitch sound (user, Oct 24, version 95): an 8-bit buzz while the pitch is in the air, the "arcade zip" sample an octave down.
    Its starting pitch comes from the speed the pitch was thrown at, up to 7 semitones higher at the fastest and 7 lower at the slowest (medium speed = the base pitch);
    then it rises by ZIP_RISE semitones as the ball travels to the plate, as if it is getting closer (user, Oct 24, version 97; replaces following the speed live).
@@ -2950,7 +3022,7 @@ function frame(now) {
    as { a, b, r }: ticks a..b, r = [[tick, input], ...] where the input changes (the first entry is at a). */
 var SB_URL = 'https://vllofxlevtzdnzlfpdgr.supabase.co', SB_KEY = 'sb_publishable_ruxvfVbnWPwaM2QzUkuEYg_YBlgSCom';
 var SB_JS = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.3/dist/umd/supabase.js';
-var PROTO = '1.89'; /* only games on the same build are listed; must match the version label (1.00 was version 100) */
+var PROTO = '1.90'; /* only games on the same build are listed; must match the version label (1.00 was version 100) */
 var NET = {
   id: Math.random().toString(36).slice(2, 10), name: '', sb: null, lobby: null, ch: null, live: false, hosting: false, asked: null, reqs: {}, oppName: '', oppId: null, pend: null, lastP: null, changed: false,
   log: {}, oppAck: 0, lastSent: 0, lastResend: 0, stepOk: true, stallAt: 0, wait: null, WAIT_MS: 30000, waitUntil: 0, shownSec: -1,
