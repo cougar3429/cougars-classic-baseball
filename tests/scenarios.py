@@ -668,6 +668,18 @@ CHECKS = {
   play('path', 0 + (-63.6) * 0.75, 127.3 + (63.6 - 127.3) * 0.75, 0.3); play('bag', -60, 72, 0.2); play('far', -20, 40, 0.85);
   return { ok: out.path.runnerOut && out.path.firstOut === 'by the third baseman' && out.bag.runnerOut && out.bag.firstOut === 'by the third baseman' && !out.far.runnerOut && out.far.outs === 1, out }; }""",
 
+"bunt with a force at third (version 1.97): runners on first and second, the third baseman never charges the bunt; he stays to cover third": r"""() => { const res = [];
+  for (const human of [false, true]) for (const ang of [10, 20, 30, 38]) for (const v of [0.5, 0.7, 0.9]) { T.start(!human); const S = T.C.S; T.put([1, 2]); T.hit(ang, v); S.bb.bunt = true; let chased = false;
+    for (let i = 0; i < 200 && S.phase === 'batted' && !S.holder; i++) { T.C.tick(); if (S.cpuChase === '3B') chased = true; }
+    const f = S.F['3B']; res.push({ human, ang, v, chased, fromBag: +Math.hypot(f.x + 63.6, f.y - 63.6).toFixed(1) }); }
+  return { ok: res.every(r => !r.chased && r.fromBag < 8), bad: res.filter(r => r.chased || r.fromBag >= 8) }; }""",
+
+"organ after every home run (version 1.97): it follows the fanfare each time, and the at-bat's own organ chance doesn't add a second tune": r"""() => { const c = () => (window.__ccb.sfxCount || {}).organ || 0; let ok = true; const res = [];
+  for (let k = 0; k < 6; k++) { T.start(true); const S = T.C.S; T.put(k % 2 ? [1, 2, 3] : []); S.runners.forEach(r => { r.lead = false; r.to = null; });
+    S.phase = 'batted'; S.live = { kind: 'hit', still: 0 }; S.bb = T.I.mkBall(0, 200); S.bb.wall = false; S.bb.v = 4; S.spd = { ev: 4, wall: null }; T.I.batterToFirst(false);
+    const b = c(); T.lowRoll(); T.I.wallHit(200); const atHr = c() - b; T.until(() => S.phase === 'ready', 900); const total = c() - b; res.push([atHr, total]); if (atHr !== 1 || total !== 1) ok = false; }
+  return { ok, res }; }""",
+
 'third out on a force wipes the run; on a tag it counts': r"""() => {
   T.start(true); let S = T.C.S; T.put([3]); S.runners.forEach(r => { r.lead = false; r.to = null; }); S.outs = 2; T.I.snapRunners(); S.phase = 'batted'; S.live = { kind: 'hit', still: 0 }; S.bb = T.I.mkBall(0, 60); T.I.batterToFirst(false);
   let r3 = S.runners.find(r => r.at === 3); r3.to = 4; r3.p = 0.999; S.playRuns = 0; T.I.moveRunners(); T.I.runnerOut(S.batR, 'Forced out at first', true); const afterForce = S.score.you;
