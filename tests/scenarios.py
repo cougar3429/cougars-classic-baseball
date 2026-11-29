@@ -680,6 +680,12 @@ CHECKS = {
     const b = c(); T.lowRoll(); T.I.wallHit(200); const atHr = c() - b; T.until(() => S.phase === 'ready', 900); const total = c() - b; res.push([atHr, total]); if (atHr !== 1 || total !== 1) ok = false; }
   return { ok, res }; }""",
 
+"switch hit not greyed while a call shows (version 1.99): after a walk or strikeout (the pitch still drawn) the red button works and says NEXT BATTER": r"""() => { const out = {}; const $ = id => document.getElementById(id);
+  for (const [name, after] of [['ab', 'ab'], ['out', 'out'], ['pitch', 'pitch']]) { T.start(true); const S = T.C.S; T.until(() => S.phase === 'ready', 600);
+    S.phase = 'result'; S.after = after; S.rt = 200; S.ball = { fx: 0, fy: -2, sp: 1, lv: 0, crossed: true };
+    $('menu').hidden = false; $('menu').click(); out[name] = [$('btn').classList.contains('off'), $('qshl').textContent]; $('qno').click(); }
+  return { ok: !out.ab[0] && /NEXT BATTER/.test(out.ab[1]) && !out.out[0] && /NEXT BATTER/.test(out.out[1]) && !out.pitch[0] && !/NEXT/.test(out.pitch[1]), out }; }""",
+
 'third out on a force wipes the run; on a tag it counts': r"""() => {
   T.start(true); let S = T.C.S; T.put([3]); S.runners.forEach(r => { r.lead = false; r.to = null; }); S.outs = 2; T.I.snapRunners(); S.phase = 'batted'; S.live = { kind: 'hit', still: 0 }; S.bb = T.I.mkBall(0, 60); T.I.batterToFirst(false);
   let r3 = S.runners.find(r => r.at === 3); r3.to = 4; r3.p = 0.999; S.playRuns = 0; T.I.moveRunners(); T.I.runnerOut(S.batR, 'Forced out at first', true); const afterForce = S.score.you;
