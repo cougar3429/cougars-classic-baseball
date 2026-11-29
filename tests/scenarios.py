@@ -660,6 +660,14 @@ CHECKS = {
   res.sideEach = side / sides;
   return { ok: Math.abs(res.abRate - 0.25) < 0.06 && res.sideEach === 1, res }; }""",
 
+"computer fielder and a runner coming at his base (version 1.96): he tags him if he can get on his path first, runs to the base if he can beat him there, and only otherwise throws to first": r"""() => { const out = {};
+  const play = (name, fx, fy, p) => { T.start(true); const S = T.C.S; T.put([2]); const r = S.runners.find(x => !x.bat); r.lead = false; r.at = 2; r.to = 3; r.p = p;
+    S.phase = 'batted'; S.live = { kind: 'hit', still: 0 }; S.bb = T.I.mkBall(fx, fy); T.I.batterToFirst(false); S.F['3B'].x = fx; S.F['3B'].y = fy; T.I.giveBall('3B'); S.playT = 30;
+    let thr = null, firstOut = null; for (let i = 0; i < 300 && S.phase === 'batted'; i++) { T.C.tick(); if (S.thr && !thr) thr = S.thr.base; if (r.out && !firstOut) firstOut = thr ? 'after a throw' : 'by the third baseman'; }
+    out[name] = { runnerOut: !!r.out, firstOut, outs: S.outs }; };
+  play('path', 0 + (-63.6) * 0.75, 127.3 + (63.6 - 127.3) * 0.75, 0.3); play('bag', -60, 72, 0.2); play('far', -20, 40, 0.85);
+  return { ok: out.path.runnerOut && out.path.firstOut === 'by the third baseman' && out.bag.runnerOut && out.bag.firstOut === 'by the third baseman' && !out.far.runnerOut && out.far.outs === 1, out }; }""",
+
 'third out on a force wipes the run; on a tag it counts': r"""() => {
   T.start(true); let S = T.C.S; T.put([3]); S.runners.forEach(r => { r.lead = false; r.to = null; }); S.outs = 2; T.I.snapRunners(); S.phase = 'batted'; S.live = { kind: 'hit', still: 0 }; S.bb = T.I.mkBall(0, 60); T.I.batterToFirst(false);
   let r3 = S.runners.find(r => r.at === 3); r3.to = 4; r3.p = 0.999; S.playRuns = 0; T.I.moveRunners(); T.I.runnerOut(S.batR, 'Forced out at first', true); const afterForce = S.score.you;
