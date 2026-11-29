@@ -539,7 +539,7 @@ CHECKS = {
 
 "switch hitting (version 1.81): the red button on the Game Paused screen flips your batter at the plate between pitches, shows his side, greyed when fielding or mid-pitch; new batter back to right; lefty hits mirror; about 2 of 9 computer batters bat left": r"""() => { const res = {};
   T.start(true); let S = T.C.S; T.until(() => S.phase === 'ready', 600); document.getElementById('menu').hidden = false; document.getElementById('menu').click();
-  const q = document.getElementById('qsh'), lab = () => document.getElementById('qshl').textContent;
+  const q = { get disabled() { return document.getElementById('btn').classList.contains('off'); }, click() { document.getElementById('btn').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true })); } }, lab = () => document.getElementById('qshl').textContent; /* the game's own red button while paused (version 1.88) */
   res.start = [S.lefty, q.disabled, lab()]; q.click(); res.flip = [S.lefty, lab()]; q.click(); res.back = [S.lefty, lab()]; q.click();
   document.getElementById('qno').click();
   /* the at-bat ends: a new batter */
@@ -594,11 +594,19 @@ CHECKS = {
     res[human ? 'you' : 'cpu'] = at && at.map(v => +v.toFixed(1)); }
   return { ok: ['you', 'cpu'].every(k => res[k] && Math.abs(res[k][0]) < 0.6 && Math.abs(res[k][1] - 124.3) < 0.6 && Math.abs(res[k][2] - 124.3) < 0.6), res }; }""",
 
-"switch hitting while the catcher throws the ball back (version 1.87): works after a ball or strike call; greyed when the at-bat is over": r"""() => { T.start(true); const S = T.C.S; T.until(() => S.phase === 'ready', 600); const q = document.getElementById('qsh'), res = {};
+"switch hitting on any dead ball (versions 1.87, 1.88): works while the catcher throws the ball back; after the at-bat ends it switches the next batter; the game's own red button does it": r"""() => { T.start(true); const S = T.C.S; T.until(() => S.phase === 'ready', 600); const q = { get disabled() { return document.getElementById('btn').classList.contains('off'); }, click() { document.getElementById('btn').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true })); } }, res = {};
   S.lefty = false; S.ball = null; S.phase = 'result'; S.after = 'pitch'; S.ret = { sx: 0, sy: -19, t: 5 };
   document.getElementById('menu').hidden = false; document.getElementById('menu').click(); res.pitch = [q.disabled]; q.click(); res.pitch.push(S.lefty); document.getElementById('qno').click();
   S.phase = 'result'; S.after = 'ab'; document.getElementById('menu').click(); res.ab = [q.disabled]; q.click(); res.ab.push(S.lefty); document.getElementById('qno').click();
-  return { ok: res.pitch[0] === false && res.pitch[1] === true && res.ab[0] === true && res.ab[1] === true, res }; }""",
+  res.next = !!(S.nextL && S.nextL.you); res.label = document.getElementById('qshl').textContent;
+  return { ok: res.pitch[0] === false && res.pitch[1] === true && res.ab[0] === false && res.ab[1] === true && res.next === true, res }; }""",
+
+"switch hitting, next batter (version 1.88): a switch made after an at-bat ends carries to that team's next batter, then he's back to normal; pressing the red button while paused never swings": r"""() => { T.start(true); const S = T.C.S; T.until(() => S.phase === 'ready', 600); const btn = document.getElementById('btn'), res = {};
+  S.phase = 'result'; S.after = 'ab'; S.rt = 1; S.ball = null; document.getElementById('menu').hidden = false; document.getElementById('menu').click();
+  btn.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true })); res.swingQueued = T.C.human.btn; document.getElementById('qno').click();
+  T.until(() => S.phase === 'ready' && S.lefty != null, 600); res.next = S.lefty;
+  S.phase = 'result'; S.after = 'ab'; S.rt = 1; T.until(() => S.phase === 'ready' && S.lefty != null && S.b === 0, 600); res.after = S.lefty;
+  return { ok: res.swingQueued === false && res.next === true && res.after === false, res }; }""",
 
 'third out on a force wipes the run; on a tag it counts': r"""() => {
   T.start(true); let S = T.C.S; T.put([3]); S.runners.forEach(r => { r.lead = false; r.to = null; }); S.outs = 2; T.I.snapRunners(); S.phase = 'batted'; S.live = { kind: 'hit', still: 0 }; S.bb = T.I.mkBall(0, 60); T.I.batterToFirst(false);
