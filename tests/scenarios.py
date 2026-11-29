@@ -619,6 +619,21 @@ CHECKS = {
   res.pool = (h.match(/var ORGAN_TUNES = \[([^\]]*)\]/) || [])[1];
   return { ok: res.tunes.join() === 'g1,g2,g3,n1,n2,n3' && !res.errors.length && res.pool === "'g1', 'g2', 'g3', 'n1', 'n2', 'n3'" && /crowdClap\(t \+ x \* b, 0\.32, 32\)/.test(h) && /booVoices\(t, dur\)/.test(h), res }; }""",
 
+"pause screen VOLUME sub menu (version 1.91): opens from Game Paused, the master slider sets the one volume and is saved on the phone, DONE goes back to Game Paused, the game stays paused": r"""() => { T.start(true); const S = T.C.S; T.until(() => S.phase === 'ready', 600); const $ = id => document.getElementById(id), res = {};
+  $('menu').hidden = false; $('menu').click(); $('qvol').click(); res.open = [!$('volsc').hidden, $('quit').hidden, S.paused];
+  const r = $('pvol'); r.value = 40; r.dispatchEvent(new Event('input')); r.dispatchEvent(new Event('change'));
+  res.vol = [$('pvolv').textContent, $('volv').textContent, localStorage.getItem('ccb-vol')];
+  $('voldone').click(); res.back = [$('volsc').hidden, !$('quit').hidden, S.paused];
+  r.value = 100; r.dispatchEvent(new Event('change')); $('qno').click();
+  return { ok: res.open.every(Boolean) && res.vol.join() === '40%,40%,40' && res.back.every(Boolean), res }; }""",
+
+"first pitch to your new batter waits a full second more (version 1.91), so there's time to switch hit; later pitches and the computer's own batters don't; the paused red button says SWITCH HIT": r"""() => { const res = {};
+  T.start(true); let S = T.C.S; T.put([]); T.until(() => S.cpuP, 600); res.first = S.cpuP.delay; S.cpuP = null; S.pt = 0; T.C.tick(); res.second = S.cpuP && S.cpuP.delay;
+  T.start(false); S = T.C.S; S.ai.you = true; S.ai.cpu = true; T.until(() => S.cpuP || S.phase !== 'ready', 600); res.cpuBat = S.cpuP && S.cpuP.delay;
+  T.start(true); S = T.C.S; T.until(() => S.phase === 'ready', 600); document.getElementById('menu').hidden = false; document.getElementById('menu').click(); T.C.view();
+  res.label = /#btn\.qsw::after \{ content: 'SWITCH\\A HIT'/.test(document.documentElement.innerHTML) ? 'SWITCH HIT' : 'none'; document.getElementById('qno').click(); /* the class is set by the drawing loop */
+  return { ok: res.first >= 105 && res.first <= 144 && res.second >= 45 && res.second <= 84 && (res.cpuBat == null || res.cpuBat <= 84) && /SWITCH/.test(res.label), res }; }""",
+
 'third out on a force wipes the run; on a tag it counts': r"""() => {
   T.start(true); let S = T.C.S; T.put([3]); S.runners.forEach(r => { r.lead = false; r.to = null; }); S.outs = 2; T.I.snapRunners(); S.phase = 'batted'; S.live = { kind: 'hit', still: 0 }; S.bb = T.I.mkBall(0, 60); T.I.batterToFirst(false);
   let r3 = S.runners.find(r => r.at === 3); r3.to = 4; r3.p = 0.999; S.playRuns = 0; T.I.moveRunners(); T.I.runnerOut(S.batR, 'Forced out at first', true); const afterForce = S.score.you;
