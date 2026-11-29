@@ -6,6 +6,7 @@ set -e
 cd "$(dirname "$0")"
 python3 build_variants.py
 python3 scenarios.py
+python3 screens.py
 python3 soak.py 3
 python3 rollback.py 2 8
 python3 net.py 15 60

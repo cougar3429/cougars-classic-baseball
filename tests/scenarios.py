@@ -646,6 +646,12 @@ CHECKS = {
   res.cats = /CAT_OF = \{ cheer: 'stadium'/.test(h) && /organ: 'stadium', fanfare: 'fanfares'/.test(h) && /strike: 'voices'/.test(h);
   return { ok: res.fromSpeaker.every(Boolean) && res.rows === 'Master,Stadium,Fanfares,Voices,Game sounds' && res.saved === 30 && res.done[0] && !res.done[1] && res.fromPause && res.backPause && res.setupBtn && res.cats, res }; }""",
 
+"all sound stops in the background (version 1.93): the game's audio is suspended when the app or browser goes to the background and resumes on return": r"""async () => { T.start(true); T.run(5); const A = T.I.audio(); await A.resume().catch(() => {}); const res = { before: A.state };
+  let hid = false; Object.defineProperty(document, 'hidden', { configurable: true, get: () => hid });
+  hid = true; document.dispatchEvent(new Event('visibilitychange')); await new Promise(r => setTimeout(r, 150)); res.hidden = A.state; T.I.audio(); res.stillHidden = A.state;
+  hid = false; document.dispatchEvent(new Event('visibilitychange')); await new Promise(r => setTimeout(r, 150)); res.back = A.state; delete document.hidden;
+  return { ok: res.hidden === 'suspended' && res.stillHidden === 'suspended' && (res.back === 'running' || res.before !== 'running'), res }; }""",
+
 'third out on a force wipes the run; on a tag it counts': r"""() => {
   T.start(true); let S = T.C.S; T.put([3]); S.runners.forEach(r => { r.lead = false; r.to = null; }); S.outs = 2; T.I.snapRunners(); S.phase = 'batted'; S.live = { kind: 'hit', still: 0 }; S.bb = T.I.mkBall(0, 60); T.I.batterToFirst(false);
   let r3 = S.runners.find(r => r.at === 3); r3.to = 4; r3.p = 0.999; S.playRuns = 0; T.I.moveRunners(); T.I.runnerOut(S.batR, 'Forced out at first', true); const afterForce = S.score.you;
