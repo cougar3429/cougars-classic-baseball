@@ -608,6 +608,9 @@ CHECKS = {
   S.phase = 'result'; S.after = 'ab'; S.rt = 1; T.until(() => S.phase === 'ready' && S.lefty != null && S.b === 0, 600); res.after = S.lefty;
   return { ok: res.swingQueued === false && res.next === true && res.after === false, res }; }""",
 
+"long crowd boos are one continuous sound (version 1.89): grand slam 5.5 s, triple play 8 s; not copies back to back": r"""() => { const h = document.documentElement.innerHTML;
+  return { ok: /slamboo: function \(t\) \{ SFX\.boo\(t, 5\.5\); \}/.test(h) && /tpboo: function \(t\) \{ SFX\.boo\(t, 8\); \}/.test(h) && /boo: function \(t, len\)/.test(h) }; }""",
+
 'third out on a force wipes the run; on a tag it counts': r"""() => {
   T.start(true); let S = T.C.S; T.put([3]); S.runners.forEach(r => { r.lead = false; r.to = null; }); S.outs = 2; T.I.snapRunners(); S.phase = 'batted'; S.live = { kind: 'hit', still: 0 }; S.bb = T.I.mkBall(0, 60); T.I.batterToFirst(false);
   let r3 = S.runners.find(r => r.at === 3); r3.to = 4; r3.p = 0.999; S.playRuns = 0; T.I.moveRunners(); T.I.runnerOut(S.batR, 'Forced out at first', true); const afterForce = S.score.you;
