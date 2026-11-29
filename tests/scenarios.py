@@ -594,6 +594,12 @@ CHECKS = {
     res[human ? 'you' : 'cpu'] = at && at.map(v => +v.toFixed(1)); }
   return { ok: ['you', 'cpu'].every(k => res[k] && Math.abs(res[k][0]) < 0.6 && Math.abs(res[k][1] - 124.3) < 0.6 && Math.abs(res[k][2] - 124.3) < 0.6), res }; }""",
 
+"switch hitting while the catcher throws the ball back (version 1.87): works after a ball or strike call; greyed when the at-bat is over": r"""() => { T.start(true); const S = T.C.S; T.until(() => S.phase === 'ready', 600); const q = document.getElementById('qsh'), res = {};
+  S.lefty = false; S.ball = null; S.phase = 'result'; S.after = 'pitch'; S.ret = { sx: 0, sy: -19, t: 5 };
+  document.getElementById('menu').hidden = false; document.getElementById('menu').click(); res.pitch = [q.disabled]; q.click(); res.pitch.push(S.lefty); document.getElementById('qno').click();
+  S.phase = 'result'; S.after = 'ab'; document.getElementById('menu').click(); res.ab = [q.disabled]; q.click(); res.ab.push(S.lefty); document.getElementById('qno').click();
+  return { ok: res.pitch[0] === false && res.pitch[1] === true && res.ab[0] === true && res.ab[1] === true, res }; }""",
+
 'third out on a force wipes the run; on a tag it counts': r"""() => {
   T.start(true); let S = T.C.S; T.put([3]); S.runners.forEach(r => { r.lead = false; r.to = null; }); S.outs = 2; T.I.snapRunners(); S.phase = 'batted'; S.live = { kind: 'hit', still: 0 }; S.bb = T.I.mkBall(0, 60); T.I.batterToFirst(false);
   let r3 = S.runners.find(r => r.at === 3); r3.to = 4; r3.p = 0.999; S.playRuns = 0; T.I.moveRunners(); T.I.runnerOut(S.batR, 'Forced out at first', true); const afterForce = S.score.you;
