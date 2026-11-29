@@ -302,7 +302,7 @@ button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
     </div>
     <label class="tip"><input type="checkbox" id="tips"> Show tips during the game</label>
     <button class="big-btn" id="start" type="button">START</button>
-    <small id="ver">Version 1.94</small>
+    <small id="ver">Version 1.95</small>
   </section>
 
   <section class="screen" id="setup" hidden>
@@ -345,7 +345,7 @@ button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
       </div>
     </div>
     <button class="lback" id="lback" type="button">BACK</button>
-    <small class="lver" id="lver">Version 1.94</small>
+    <small class="lver" id="lver">Version 1.95</small>
   </section>
 
   <section class="screen" id="dbg" hidden>
@@ -411,7 +411,7 @@ button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
     <div class="row"><button class="big-btn" id="qyes" type="button">QUIT TO MENU</button><button class="big-btn" id="qno" type="button" style="background:#2f6fe0">KEEP PLAYING</button></div>
     <div class="row"><button class="big-btn alt" id="qmove" type="button">MOVE CONTROLS</button><button class="big-btn alt" id="qvol" type="button">VOLUME</button></div> <!-- volume sub menu (user, Nov 29, version 1.91) -->
     <div class="qsw"><span id="qshh">Tap the red button to switch hit</span><span id="qshl">BATS RIGHT</span></div> <!-- the game's own red button, in its usual spot, switches (user, Nov 28, version 1.88) -->
-    <small class="lver" id="qver">Version 1.94</small>
+    <small class="lver" id="qver">Version 1.95</small>
   </section>
 
 
@@ -2544,9 +2544,9 @@ function afterResult() {
   S.ret = null;
   if (kind === 'ready') { S.bb = null; S.phase = 'ready'; S.pt = 0; S.cpuP = null; hint(); return; }
   S.bb = null;
-  if (kind === 'out' || kind === 'ab') { S.b = 0; S.s = 0; S.bOff = { x: 0, y: 0 }; S.lefty = null; S.newAB = true; /* each new batter starts right-handed (or the computer picks, version 1.81) */ S.batR = null; S.batterGone = false; S.abOver = false; if (Math.random() < 0.12) sfx('organ'); }
+  if (kind === 'out' || kind === 'ab') { S.b = 0; S.s = 0; S.bOff = { x: 0, y: 0 }; S.lefty = null; S.newAB = true; /* each new batter starts right-handed (or the computer picks, version 1.81) */ S.batR = null; S.batterGone = false; S.abOver = false; if (S.outs < 3 && Math.random() < 0.25) sfx('organ'); } /* organ after an at-bat: 25% (user, Nov 29, version 1.95; was 12%); not on the third out, which gets its own */
   if (S.outs >= 3) {
-    if (kind !== 'side') { S.after = 'side'; S.phase = 'result'; S.rt = 80; toast('SIDE RETIRED', null, 80); if (Math.random() < 0.5) sfx('organ', null, 0.6); return; }
+    if (kind !== 'side') { S.after = 'side'; S.phase = 'result'; S.rt = 80; toast('SIDE RETIRED', null, 80); sfx('organ', null, 0.6); return; } /* side retired: the organ always plays (user, Nov 29, version 1.95; was 50%) */
   }
   if (kind === 'side') { S.half++; if (gameOver()) return endGame(); startHalf(); return; }
   S.phase = 'ready'; S.pt = 0; S.cpuP = null; S.pickQ = 0; S.pickRun = false; takeLeads(); updateHUD(); hint();
@@ -3050,7 +3050,7 @@ function frame(now) {
    as { a, b, r }: ticks a..b, r = [[tick, input], ...] where the input changes (the first entry is at a). */
 var SB_URL = 'https://vllofxlevtzdnzlfpdgr.supabase.co', SB_KEY = 'sb_publishable_ruxvfVbnWPwaM2QzUkuEYg_YBlgSCom';
 var SB_JS = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.3/dist/umd/supabase.js';
-var PROTO = '1.94'; /* only games on the same build are listed; must match the version label (1.00 was version 100) */
+var PROTO = '1.95'; /* only games on the same build are listed; must match the version label (1.00 was version 100) */
 var NET = {
   id: Math.random().toString(36).slice(2, 10), name: '', sb: null, lobby: null, ch: null, live: false, hosting: false, asked: null, reqs: {}, oppName: '', oppId: null, pend: null, lastP: null, changed: false,
   log: {}, oppAck: 0, lastSent: 0, lastResend: 0, stepOk: true, stallAt: 0, wait: null, WAIT_MS: 30000, waitUntil: 0, shownSec: -1,

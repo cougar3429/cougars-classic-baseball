@@ -654,6 +654,12 @@ CHECKS = {
 
 "single Boo! on the player's tap is 1.5 s (version 1.94)": r"""() => ({ ok: /boo1: function \(t\) \{ voice\(t, 1\.5, \[150, 175, 112\]/.test(document.documentElement.innerHTML) })""",
 
+"organ chances (version 1.95): 25% after an at-bat ends, every time the side is retired (and not twice on the third out)": r"""() => { const c = () => (window.__ccb.sfxCount || {}).organ || 0, res = {};
+  T.start(true); const S = T.C.S; let n = 0, ab = 0; for (let i = 0; i < 400; i++) { S.outs = 0; S.phase = 'result'; S.after = 'ab'; S.rt = 1; const b = c(); T.until(() => S.phase === 'ready', 50); ab++; n += c() - b; } res.abRate = +(n / ab).toFixed(3);
+  let side = 0, sides = 0; for (let i = 0; i < 20; i++) { T.start(true); const S2 = T.C.S; T.until(() => S2.phase === 'ready', 600); S2.outs = 3; S2.phase = 'result'; S2.after = 'out'; S2.rt = 1; const b = c(); T.until(() => S2.after === 'side', 60); sides++; side += c() - b; }
+  res.sideEach = side / sides;
+  return { ok: Math.abs(res.abRate - 0.25) < 0.06 && res.sideEach === 1, res }; }""",
+
 'third out on a force wipes the run; on a tag it counts': r"""() => {
   T.start(true); let S = T.C.S; T.put([3]); S.runners.forEach(r => { r.lead = false; r.to = null; }); S.outs = 2; T.I.snapRunners(); S.phase = 'batted'; S.live = { kind: 'hit', still: 0 }; S.bb = T.I.mkBall(0, 60); T.I.batterToFirst(false);
   let r3 = S.runners.find(r => r.at === 3); r3.to = 4; r3.p = 0.999; S.playRuns = 0; T.I.moveRunners(); T.I.runnerOut(S.batR, 'Forced out at first', true); const afterForce = S.score.you;
