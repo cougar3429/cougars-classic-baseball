@@ -1890,7 +1890,7 @@ function tryContact() {
   var rad = ang * PI / 180, ux = -dsin(rad), uy = dcos(rad);
   var foul = false; /* every ball is live and the batter runs until it is judged foul by where it rolls or is touched */
   S.spd = { ev: ev, wall: null };
-  S.bb = { bunt: sw.type === 'bunt', pw: sw.type === 'power', x: b.fx * 0.4, y: 1, ux: ux, uy: uy, v: ev, ev: ev, dist: 0, h: 0, hPeak: Math.max(0, ev - 1.6) * 14, foul: foul, wall: false, t: 0, gone: false };
+  S.bb = { bunt: sw.type === 'bunt', pw: sw.type === 'power', x: b.fx * 0.4, y: 1, ux: ux, uy: uy, sideX: ux, /* the side of the field, set at contact (user, Nov 29, version 2.05) */ v: ev, ev: ev, dist: 0, h: 0, hPeak: Math.max(0, ev - 1.6) * 14, foul: foul, wall: false, t: 0, gone: false };
   S.phase = 'batted'; setLive(true); resetPlay(true); S.F.C.mv = 0; S.ctl = 'P';
   if (foul) foulReturn();
   else {
@@ -2094,7 +2094,7 @@ function baseCovered(base, exceptId) {
   FIELDERS.forEach(function (f) { if (f.id === exceptId) return; var p = S.F[f.id]; if (dist2(p.x, p.y, b[0], b[1]) < 4.5) hit = true; });
   return hit;
 }
-function giveBall(id) { if (S.bb && S.bb.sideX == null && S.phase === 'batted') S.bb.sideX = S.bb.x; /* the side of the field it was fielded on (version 2.05) */ S.cpuRunning = false; S.cpuRunTo = 0; S.holdT = 0; S.animStart = null; if (S.bb) S.bb.touched = true; S.gatherT = isOF(id) ? GATHER_OF : 0; S.windT = 0; S.thrWait = 0; S.pivot = false; S.quick = false; S.queued = null; S.holder = id; S.ctl = id; S.thr = null; S.cpuChase = null; var bb = S.bb; bb.v = 0; bb.h = 0; sfx('glove'); }
+function giveBall(id) { S.cpuRunning = false; S.cpuRunTo = 0; S.holdT = 0; S.animStart = null; if (S.bb) S.bb.touched = true; S.gatherT = isOF(id) ? GATHER_OF : 0; S.windT = 0; S.thrWait = 0; S.pivot = false; S.quick = false; S.queued = null; S.holder = id; S.ctl = id; S.thr = null; S.cpuChase = null; var bb = S.bb; bb.v = 0; bb.h = 0; sfx('glove'); }
 function coverFor(base) { var c = coverers(), who = null; Object.keys(c).forEach(function (id) { if (c[id] === base && id !== S.holder) who = id; }); return who; }
 function pCoversFirst() { return !S.holder && !S.thr && !!S.bb && !S.bb.foul && (S.cpuChase === '1B' || (defenseHuman() && S.ctl === '1B')); }
 function coverers() {
@@ -2103,7 +2103,7 @@ function coverers() {
   /* the first baseman goes after the ball: the pitcher breaks for first at once (user, Nov 14, version 1.71; before, only once the first baseman had it) */
   if (pCoversFirst()) c.P = 1; /* wild pitch: the catcher goes after the ball, the pitcher covers home (user, Nov 8, version 1.68) */
   /* second and third with a shortstop (user, Nov 29, version 2.04/2.05): with a batted ball in play, the base goes by the side of the field it is on:
-     where it was first fielded (so a throw crossing the field doesn't switch it), else where it is now: on the right side the shortstop covers second, on the left side the second baseman does (if that man is the one on the ball, the other covers).
+     set at contact by the way it was hit (so nothing later switches it): on the right side the shortstop covers second, on the left side the second baseman does (if that man is the one on the ball, the other covers).
      If the third baseman is on the ball, the shortstop covers third. With no batted ball (a steal or a pickoff), whichever of the two is closer
      to second covers it (the second baseman on a tie) */
   var onBall = function (id) { return S.holder === id || S.cpuChase === id || (defenseHuman() && S.ctl === id && !!S.bb && !S.bb.foul && (S.phase === 'batted')); };

@@ -740,11 +740,18 @@ CHECKS = {
   const cov = (ang, setup) => { T.start(false); S = T.C.S; T.put([1]); T.hit(ang, 1.2); for (let k = 0; k < 8; k++) T.C.tick(); setup(); const c = I.coverers(); return { b2: Object.keys(c).filter(k => c[k] === 2).join(','), b3: Object.keys(c).filter(k => c[k] === 3).join(',') }; };
   res.right1B = cov(-30, () => { S.cpuChase = '1B'; }); res.rightRF = cov(-30, () => { S.cpuChase = 'RF'; }); res.right2B = cov(-30, () => { S.cpuChase = '2B'; });
   res.left3B = cov(30, () => { S.cpuChase = '3B'; }); res.leftLF = cov(30, () => { S.cpuChase = 'LF'; }); res.leftSS = cov(30, () => { S.cpuChase = 'SS'; }); res.left2B = cov(30, () => { S.cpuChase = '2B'; });
-  T.start(false); S = T.C.S; T.put([1]); T.hit(30, 1.2); for (let k = 0; k < 8; k++) T.C.tick(); S.bb.sideX = -40; I.giveBall('3B'); S.bb.x = 5; let c = I.coverers(); res.throwCrossing = Object.keys(c).filter(k => c[k] === 2).join(',');
+  T.start(false); S = T.C.S; T.put([1]); T.hit(30, 1.2); for (let k = 0; k < 8; k++) T.C.tick(); S.bb.sideX = -0.5; I.giveBall('3B'); S.bb.x = 5; /* hit to the left at contact; the ball later crosses center on a throw */ let c = I.coverers(); res.throwCrossing = Object.keys(c).filter(k => c[k] === 2).join(',');
   const pick = (ang) => { T.start(false); S = T.C.S; T.hit(ang, 1.2); T.C.tick(); S.ctl = 'P'; T.press('u'); const a = S.ctl; T.press('u'); const b = S.ctl; T.press('u'); return [a, b, S.ctl]; };
   res.upLeft = pick(20); res.upRight = pick(-20);
   return { ok: res.spot[0] === -20 && res.spot[1] === 118 && res.right1B.b2 === 'SS' && res.rightRF.b2 === 'SS' && res.right2B.b2 === 'SS' && res.left3B.b2 === '2B' && res.left3B.b3 === 'SS' && res.leftLF.b2 === '2B' && res.leftSS.b2 === '2B' && res.left2B.b2 === 'SS'
     && res.throwCrossing === '2B' && res.upLeft.join() === 'SS,CF,SS' && res.upRight.join() === '2B,CF,2B', res }; }""",
+
+"side of the field set at contact (version 2.05): a real swing sets it from the way the ball was hit, and it never changes during the play": r"""() => { const res = []; let ok = true;
+  for (let i = 0; i < 80 && res.length < 20; i++) { T.start(true); const S = T.C.S; S.seed = 4000 + i; S.cpuP = null; T.until(() => S.phase === 'pitch' && S.ball.fy <= 10, 900); if (S.phase !== 'pitch') continue; T.press(null);
+    for (let k = 0; k < 40 && !S.bb; k++) T.C.tick(); if (!S.bb || S.bb.foul) continue; const s0 = S.bb.sideX, ux = S.bb.ux;
+    for (let k = 0; k < 300 && S.phase === 'batted'; k++) { T.C.tick(); if (S.bb && S.bb.sideX !== s0) { ok = false; break; } }
+    res.push([+s0.toFixed(2), +ux.toFixed(2)]); if (s0 !== ux) ok = false; }
+  return { ok: ok && res.length >= 10, n: res.length }; }""",
 
 "hit speed (version 2.04): every hit 10% faster, the top speed with it (3.96, was 3.6); bunts too": r"""() => { const res = { bunts: [] };
   for (let i = 0; i < 60; i++) { T.start(true); const S = T.C.S; S.seed = 9000 + i; S.cpuP = null; T.until(() => S.phase === 'pitch' && S.ball.fy <= 12, 900); if (S.phase !== 'pitch') continue; T.press('d');
