@@ -703,11 +703,27 @@ CHECKS = {
     const f = S.F['3B']; res.push({ human, ang, v, chased, fromBag: +Math.hypot(f.x + 63.6, f.y - 63.6).toFixed(1) }); }
   return { ok: res.every(r => !r.chased && r.fromBag < 8), bad: res.filter(r => r.chased || r.fromBag >= 8) }; }""",
 
-"organ after every home run (version 1.97): it follows the fanfare each time, and the at-bat's own organ chance doesn't add a second tune": r"""() => { const c = () => (window.__ccb.sfxCount || {}).organ || 0; let ok = true; const res = [];
-  for (let k = 0; k < 6; k++) { T.start(true); const S = T.C.S; T.put(k % 2 ? [1, 2, 3] : []); S.runners.forEach(r => { r.lead = false; r.to = null; });
+"organ after home runs (versions 1.97, 2.02): the home team's always gets it after the fanfare, once; the visitors' gets none, not even the at-bat chance": r"""() => { const c = () => (window.__ccb.sfxCount || {}).organ || 0; let ok = true; const res = [];
+  for (let k = 0; k < 8; k++) { T.start(true); const S = T.C.S; const home = k % 2 === 1; if (home) S.half = 1; T.put(k % 4 > 1 ? [1, 2, 3] : []); S.runners.forEach(r => { r.lead = false; r.to = null; });
     S.phase = 'batted'; S.live = { kind: 'hit', still: 0 }; S.bb = T.I.mkBall(0, 200); S.bb.wall = false; S.bb.v = 4; S.spd = { ev: 4, wall: null }; T.I.batterToFirst(false);
-    const b = c(); T.lowRoll(); T.I.wallHit(200); const atHr = c() - b; T.until(() => S.phase === 'ready', 900); const total = c() - b; res.push([atHr, total]); if (atHr !== 1 || total !== 1) ok = false; }
+    const b = c(); T.lowRoll(); T.I.wallHit(200); const atHr = c() - b; T.until(() => S.phase === 'ready', 900); const total = c() - b; res.push([home ? 'home' : 'vis', atHr, total]);
+    if (home ? (atHr !== 1 || total !== 1) : (atHr !== 0 || total !== 0)) ok = false; }
   return { ok, res }; }""",
+
+"home run roll (version 2.02): higher is better; a home run on a roll over 100 minus the chance (a 74% chance needs over 26), the readout agrees": r"""() => { let ok = true, n = 0, hrs = 0; const bad = [];
+  for (let k = 0; k < 300; k++) { T.start(true); const S = T.C.S; S.seed = 5000 + k;
+    S.phase = 'batted'; S.live = { kind: 'hit', still: 0 }; S.bb = T.I.mkBall(0, 200); S.bb.wall = false; S.bb.v = 2.4 + (k % 5) * 0.2; S.spd = { ev: 4, wall: null }; T.I.batterToFirst(false);
+    const r0 = S.score[S.half % 2 === 0 ? S.vis : (S.vis === 'you' ? 'cpu' : 'you')]; T.I.wallHit(200); const w = S.spd.wall; if (!w) continue; n++;
+    const scored = /HOME RUN|GRAND SLAM/.test(T.toast()); if (scored) hrs++;
+    if ((w.roll > 100 - w.ch) !== w.hr || w.hr !== scored || w.roll <= 0 || w.roll > 100) { ok = false; if (bad.length < 4) bad.push(w); } }
+  return { ok: ok && n > 250 && hrs > 20 && hrs < n - 20, n, hrs, bad }; }""",
+
+"organ after an inside-the-park home run (version 2.02): the home team's gets it once; the visitors' gets none": r"""() => { const c = () => (window.__ccb.sfxCount || {}).organ || 0, res = [];
+ for (const home of [false, true]) { T.start(true); const S = T.C.S; if (home) S.half = 1; T.hit(0, 2); T.C.tick();
+   const b = S.batR; b.at = 3; b.to = 4; b.p = 0.99; S.F.C.x = 40; S.bb.v = 0; S.bb.x = 0; S.bb.y = 300;
+   const c0 = c(); for (let i = 0; i < 200 && S.phase === 'batted'; i++) T.C.tick(); T.until(() => S.phase === 'ready', 900);
+   res.push({ home, toast: T.toast(), organ: c() - c0 }); }
+ return { ok: res.every(r => r.toast.startsWith('INSIDE-THE-PARK') && r.organ === (r.home ? 1 : 0)), res }; }""",
 
 "switch hit not greyed while a call shows (version 1.99): after a walk or strikeout (the pitch still drawn) the red button works and says NEXT BATTER": r"""() => { const out = {}; const $ = id => document.getElementById(id);
   for (const [name, after] of [['ab', 'ab'], ['out', 'out'], ['pitch', 'pitch']]) { T.start(true); const S = T.C.S; T.until(() => S.phase === 'ready', 600);
