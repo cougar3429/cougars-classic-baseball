@@ -753,6 +753,14 @@ CHECKS = {
     res.push([+s0.toFixed(2), +ux.toFixed(2)]); if (s0 !== ux) ok = false; }
   return { ok: ok && res.length >= 10, n: res.length }; }""",
 
+"Stats on the Game Paused screen (version 2.06): a white STATS button between QUIT TO MENU and RESUME (was KEEP PLAYING) shows the game so far like the final screen; DONE goes back": r"""() => { const $ = id => document.getElementById(id), res = {};
+  T.start(true); const S = T.C.S; S.score.you = 3; S.score.cpu = 1; S.stats.you.h = 5; S.stats.you.hr = 1; S.stats.you.k = 2; S.stats.you.bb = 1; S.stats.cpu.h = 2;
+  $('menu').hidden = false; $('menu').click(); const btns = [...$('quit').querySelectorAll('.row')[0].querySelectorAll('button')].map(b => b.textContent);
+  res.order = btns.join(','); res.white = getComputedStyle($('qstats')).backgroundColor;
+  $('qstats').click(); res.open = !$('statsc').hidden && $('quit').hidden; res.rows = [...$('sb2').querySelectorAll('tr')].map(tr => [...tr.children].map(c => c.textContent).join(' '));
+  $('statsdone').click(); res.back = $('statsc').hidden && !$('quit').hidden && S.paused; $('qno').click(); $('menu').hidden = true;
+  return { ok: res.order === 'QUIT TO MENU,STATS,RESUME' && res.white === 'rgb(255, 255, 255)' && res.open && res.rows[0] === 'YOU 3 5 1 2 1' && res.rows[1] === 'CPU 1 2 0 0 0' && res.back, res }; }""",
+
 "hit speed (version 2.04): every hit 10% faster, the top speed with it (3.96, was 3.6); bunts too": r"""() => { const res = { bunts: [] };
   for (let i = 0; i < 60; i++) { T.start(true); const S = T.C.S; S.seed = 9000 + i; S.cpuP = null; T.until(() => S.phase === 'pitch' && S.ball.fy <= 12, 900); if (S.phase !== 'pitch') continue; T.press('d');
     for (let k = 0; k < 60 && !S.bb; k++) T.C.tick(); if (S.bb && S.bb.bunt) res.bunts.push(+S.bb.ev.toFixed(3)); }
