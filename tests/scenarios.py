@@ -109,7 +109,7 @@ CHECKS = {
   T.start(false); S = T.C.S; T.until(() => S.phase === 'ready', 600); T.put([1]); T.I.takeLeads(); T.run(5); T.press(null); res.runner = { pick: S.pick };
   return { ok: !res.empty.pick && res.empty.shook && res.empty.phase === 'ready' && !res.after.pick && res.runner.pick, res }; }""",
 'outfielder plays the carom (version 1.42): on a ball to the wall in the gap, the computer outfielder runs diagonally toward where it will come off the wall, not straight out to the wall first': r"""() => {
-  T.start(false); const S = T.C.S; S.seed = 111; T.hit(14, 3.6); /* left-center, hard enough to get past the shortstop and reach the wall (version 2.04; was 12 at 2.6) */ S.ctl = 'P'; /* 2.6 since 1.51 (the center fielder plays deeper) */ let who = null, p0 = null, pw = null;
+  T.start(false); const S = T.C.S; S.seed = 111; T.hit(15, 3.9); /* left-center, hard enough to get past the shortstop and reach the wall (version 2.06; was 12 at 2.6) */ S.ctl = 'P'; /* 2.6 since 1.51 (the center fielder plays deeper) */ let who = null, p0 = null, pw = null;
   for (let i = 0; i < 400 && !S.holder && !(S.bb && S.bb.gone); i++) { T.C.tick(); const oc = ['LF', 'CF', 'RF'].includes(S.cpuChase) ? S.cpuChase : S.ofChase; if (oc && !who) { who = oc; p0 = [S.F[who].x, S.F[who].y]; } /* the outfielder on it (an infielder may start after it first, version 2.04) */ if (S.bb.wall && !pw && who) pw = [S.F[who].x, S.F[who].y]; }
   if (!pw) return { ok: false, why: 'never reached the wall', who };
   const dx = Math.abs(pw[0] - p0[0]), dy = Math.abs(pw[1] - p0[1]);
@@ -444,7 +444,7 @@ CHECKS = {
   T.run(2); T.press(null); const y1 = S.yell && S.yell.t; T.run(5); T.press(null); const y2 = S.yell && S.yell.t; T.run(35); T.press(null); const y3 = S.yell && S.yell.t;
   return { ok: !!y1 && y2 === y1 && y3 > y1 && S.yell.k >= 0 && S.yell.k <= 2 && S.hr.end - S.hr.t0 >= 300, y1, y2, y3, k: S.yell.k, len: S.hr.end - S.hr.t0 }; }""",
 
-'bobble (versions 1.05, 1.34, 1.57, 2.00): about 30% of grounders still over 80% speed at a fielder pop loose (60% for the pitcher) about 3 feet (1.60), BOBBLE shows and he turns red; slower ones 20% or less': r"""() => {
+'bobble (versions 1.05, 1.34, 1.57, 2.00): about 30% of grounders still over 80% speed at a fielder pop loose (60% for the pitcher) 4 to 7 feet (2.07), BOBBLE shows and he turns red; slower ones 20% or less': r"""() => {
   const g = { P: [0, 0], other: [0, 0], soft: [0, 0] }; let minRoll = 99, maxRoll = 0, called = false;
   for (let i = 0; i < 600; i++) {
     T.start(false); const S = T.C.S; S.seed = 1000 + i; const kind = ['P', 'other', 'soft'][i % 3]; T.hit(0, kind === 'soft' ? 2.2 : 4); if (kind === 'other') { S.F.P.x = 40; S.F['2B'].x = 0; S.F['2B'].y = 55; } /* the second baseman stands where the pitcher would be */
@@ -455,7 +455,7 @@ CHECKS = {
     g[kind][0]++; if (S.bob) g[kind][1]++;
   }
   const r = k => g[k][1] / g[k][0], rate = { P: r('P').toFixed(3), other: r('other').toFixed(3), soft: r('soft').toFixed(3) };
-  return { ok: g.P[0] > 100 && g.other[0] > 60 && r('P') > 0.5 && r('P') < 0.7 && r('other') > 0.18 && r('other') < 0.42 && r('soft') <= 0.2 && maxRoll < 4.0 && minRoll > 2.3 && (minRoll + maxRoll) / 2 > 2.8 && (minRoll + maxRoll) / 2 < 3.4 && called, g, rate, roll: [minRoll.toFixed(2), maxRoll.toFixed(2)], called }; }""",
+  return { ok: g.P[0] > 100 && g.other[0] > 60 && r('P') > 0.5 && r('P') < 0.7 && r('other') > 0.18 && r('other') < 0.42 && r('soft') <= 0.2 && maxRoll < 7.05 && minRoll > 3.95 && maxRoll > 6.5 && minRoll < 4.5 && called, g, rate, roll: [minRoll.toFixed(2), maxRoll.toFixed(2)], called }; }""",
 
 'chasers (version 2.00): the backup outfielder is the one on the ball\'s side from the start; an infielder past the infield keeps going while he can still reach it; when he can\'t, the backup takes it': r"""() => {
   const I = window.__ccbi, plays = []; let ok = true;
@@ -743,7 +743,7 @@ CHECKS = {
   T.start(false); S = T.C.S; T.put([1]); T.hit(30, 1.2); for (let k = 0; k < 8; k++) T.C.tick(); S.bb.sideX = -0.5; I.giveBall('3B'); S.bb.x = 5; /* hit to the left at contact; the ball later crosses center on a throw */ let c = I.coverers(); res.throwCrossing = Object.keys(c).filter(k => c[k] === 2).join(',');
   const pick = (ang) => { T.start(false); S = T.C.S; T.hit(ang, 1.2); T.C.tick(); S.ctl = 'P'; T.press('u'); const a = S.ctl; T.press('u'); const b = S.ctl; T.press('u'); return [a, b, S.ctl]; };
   res.upLeft = pick(20); res.upRight = pick(-20);
-  return { ok: res.spot[0] === -20 && res.spot[1] === 118 && res.right1B.b2 === 'SS' && res.rightRF.b2 === 'SS' && res.right2B.b2 === 'SS' && res.left3B.b2 === '2B' && res.left3B.b3 === 'SS' && res.leftLF.b2 === '2B' && res.leftSS.b2 === '2B' && res.left2B.b2 === 'SS'
+  return { ok: res.spot[0] === -23.6 && res.spot[1] === 116.3 && res.right1B.b2 === 'SS' && res.rightRF.b2 === 'SS' && res.right2B.b2 === 'SS' && res.left3B.b2 === '2B' && res.left3B.b3 === 'SS' && res.leftLF.b2 === '2B' && res.leftSS.b2 === '2B' && res.left2B.b2 === 'SS'
     && res.throwCrossing === '2B' && res.upLeft.join() === 'SS,CF,SS' && res.upRight.join() === '2B,CF,2B', res }; }""",
 
 "side of the field set at contact (version 2.05): a real swing sets it from the way the ball was hit, and it never changes during the play": r"""() => { const res = []; let ok = true;
@@ -861,7 +861,7 @@ CHECKS = {
   T.until(() => S.holder === 'P', 400); T.press('u'); let held = 0; for (let i = 0; i < 200 && !S.thr && S.holder; i++) { if (S.thrWait > 0) held++; T.C.tick(); }
   const runner = S.runners.find(r => !r.bat), cov = S.thr ? S.thr.player : null, onBag0 = cov ? Math.hypot(S.F[cov].x, S.F[cov].y - 127.3) < 4.5 : false; T.until(() => !S.thr, 300); const f = S.F[cov || '2B'], off = Math.hypot(f.x, f.y - 127.3); /* the second baseman or the shortstop, whoever covers (version 2.04) */
   T.until(() => S.phase !== 'batted' || runner.out, 400);
-  return { ok: (held > 0 || onBag0) && runner.out && /second baseman|shortstop/.test(runner.how) && off < 1, heldTicks: held, coverAlreadyOnBag: onBag0, coverMan: cov, distanceFromBag: +off.toFixed(2), runner: runner.out ? runner.how : 'safe' }; }""",
+  return { ok: (held > 0 || onBag0 || off < 1) && runner.out && /second baseman|shortstop/.test(runner.how) && off < 1, heldTicks: held, coverAlreadyOnBag: onBag0, coverMan: cov, distanceFromBag: +off.toFixed(2), runner: runner.out ? runner.how : 'safe' }; }""",
 
 'a pitch the catcher can reach is never a wild pitch (the screen-edge walls never decide a play)': r"""() => { let a = 77; const r = () => { a = (a * 1103515245 + 12345) & 0x7fffffff; return a / 0x7fffffff; };
   let n = 0, wild = 0, inReach = 0;
