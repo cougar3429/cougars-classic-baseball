@@ -725,6 +725,16 @@ CHECKS = {
    res.push({ home, toast: T.toast(), organ: c() - c0 }); }
  return { ok: res.every(r => r.toast.startsWith('INSIDE-THE-PARK') && r.organ === (r.home ? 1 : 0)), res }; }""",
 
+"first and third (version 2.03): on a steal with a runner on third, the computer catcher throws to the pitcher; the pitcher throws home if that runner breaks; with nobody on third the catcher still throws to second": r"""() => { const res = {};
+  const setup = (bases) => { T.start(true); const S = T.C.S; T.put(bases); S.runners.forEach(r => { r.lead = false; r.go = false; r.to = null; r.p = 0; });
+    const a = S.runners.find(r => r.at === 1); a.to = 2; a.p = 0.1; S.phase = 'batted'; S.live = { kind: 'steal', still: 0 }; S.bb = T.I.mkBall(0, -21); T.I.giveBall('C'); S.cReact = 0; return S; };
+  const firstThrow = (S, n, onP) => { for (let i = 0; i < n; i++) { T.C.tick(); if (S.thr) return S.thr.base; if (onP && S.holder === 'P') onP(); } return null; };
+  let S = setup([1, 3]); res.stays = firstThrow(S, 120); let got = false; for (let i = 0; i < 200 && S.phase === 'batted' && !got; i++) { T.C.tick(); if (S.holder === 'P') got = true; } res.pGot = got;
+  const r3 = S.runners.find(r => r.at === 3); r3.to = 4; r3.p = 0; let next = null; for (let i = 0; i < 200 && S.phase === 'batted'; i++) { T.C.tick(); if (S.thr && S.thrFrom === 'P') { next = S.thr.base; break; } if (r3.out) { next = 'tag'; break; } } res.breaks = next;
+  S = setup([1, 3]); const t3 = S.runners.find(r => r.at === 3); t3.to = 4; t3.p = 0.2; res.alreadyRunning = firstThrow(S, 120);
+  S = setup([1]); res.nobodyOnThird = firstThrow(S, 120);
+  return { ok: res.stays === 'P' && res.pGot && (res.breaks === 4 || res.breaks === 'tag') && res.alreadyRunning !== 'P' && res.nobodyOnThird === 2, res }; }""",
+
 "switch hit not greyed while a call shows (version 1.99): after a walk or strikeout (the pitch still drawn) the red button works and says NEXT BATTER": r"""() => { const out = {}; const $ = id => document.getElementById(id);
   for (const [name, after] of [['ab', 'ab'], ['out', 'out'], ['pitch', 'pitch']]) { T.start(true); const S = T.C.S; T.until(() => S.phase === 'ready', 600);
     S.phase = 'result'; S.after = after; S.rt = 200; S.ball = { fx: 0, fy: -2, sp: 1, lv: 0, crossed: true };
