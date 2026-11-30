@@ -735,17 +735,16 @@ CHECKS = {
   S = setup([1]); res.nobodyOnThird = firstThrow(S, 120);
   return { ok: res.stays === 'P' && res.pGot && (res.breaks === 4 || res.breaks === 'tag') && res.alreadyRunning !== 'P' && res.nobodyOnThird === 2, res }; }""",
 
-"shortstop (version 2.04): he stands left of second, mirroring the second baseman; one side plays the ball, the other covers the base; up + button picks the middle infielder on the ball's side, then the center fielder": r"""() => { const I = window.__ccbi, res = {};
+"shortstop (versions 2.04, 2.05): he stands left of second, mirroring the second baseman; with a ball in play on the right side the shortstop covers second, on the left side the second baseman (the other one if that man is on the ball); the third baseman on the ball: the shortstop covers third; up + button picks the middle infielder on the ball's side, then the center fielder": r"""() => { const I = window.__ccbi, res = {};
   T.start(false); let S = T.C.S; res.spot = [S.F.SS.x, S.F.SS.y];
-  const cov = (setup) => { T.start(false); S = T.C.S; T.put([1]); T.hit(0, 1.2); T.C.tick(); setup(); const c = I.coverers(); return { b2: Object.keys(c).filter(k => c[k] === 2).join(','), b3: Object.keys(c).filter(k => c[k] === 3).join(',') }; };
-  res.ssOnBall = cov(() => { S.cpuChase = 'SS'; });
-  res.twoOnBall = cov(() => { S.cpuChase = '2B'; });
-  res.thirdOnBall = cov(() => { S.cpuChase = '3B'; });
-  res.nobody = cov(() => { S.cpuChase = 'P'; });
+  const cov = (ang, setup) => { T.start(false); S = T.C.S; T.put([1]); T.hit(ang, 1.2); for (let k = 0; k < 8; k++) T.C.tick(); setup(); const c = I.coverers(); return { b2: Object.keys(c).filter(k => c[k] === 2).join(','), b3: Object.keys(c).filter(k => c[k] === 3).join(',') }; };
+  res.right1B = cov(-30, () => { S.cpuChase = '1B'; }); res.rightRF = cov(-30, () => { S.cpuChase = 'RF'; }); res.right2B = cov(-30, () => { S.cpuChase = '2B'; });
+  res.left3B = cov(30, () => { S.cpuChase = '3B'; }); res.leftLF = cov(30, () => { S.cpuChase = 'LF'; }); res.leftSS = cov(30, () => { S.cpuChase = 'SS'; }); res.left2B = cov(30, () => { S.cpuChase = '2B'; });
+  T.start(false); S = T.C.S; T.put([1]); T.hit(30, 1.2); for (let k = 0; k < 8; k++) T.C.tick(); S.bb.sideX = -40; I.giveBall('3B'); S.bb.x = 5; let c = I.coverers(); res.throwCrossing = Object.keys(c).filter(k => c[k] === 2).join(',');
   const pick = (ang) => { T.start(false); S = T.C.S; T.hit(ang, 1.2); T.C.tick(); S.ctl = 'P'; T.press('u'); const a = S.ctl; T.press('u'); const b = S.ctl; T.press('u'); return [a, b, S.ctl]; };
   res.upLeft = pick(20); res.upRight = pick(-20);
-  return { ok: res.spot[0] === -20 && res.spot[1] === 118 && res.ssOnBall.b2 === '2B' && res.twoOnBall.b2 === 'SS' && res.thirdOnBall.b3 === 'SS' && res.thirdOnBall.b2 === '2B' && res.nobody.b2 === '2B' && res.nobody.b3 === '3B'
-    && res.upLeft.join() === 'SS,CF,SS' && res.upRight.join() === '2B,CF,2B', res }; }""",
+  return { ok: res.spot[0] === -20 && res.spot[1] === 118 && res.right1B.b2 === 'SS' && res.rightRF.b2 === 'SS' && res.right2B.b2 === 'SS' && res.left3B.b2 === '2B' && res.left3B.b3 === 'SS' && res.leftLF.b2 === '2B' && res.leftSS.b2 === '2B' && res.left2B.b2 === 'SS'
+    && res.throwCrossing === '2B' && res.upLeft.join() === 'SS,CF,SS' && res.upRight.join() === '2B,CF,2B', res }; }""",
 
 "hit speed (version 2.04): every hit 10% faster, the top speed with it (3.96, was 3.6); bunts too": r"""() => { const res = { bunts: [] };
   for (let i = 0; i < 60; i++) { T.start(true); const S = T.C.S; S.seed = 9000 + i; S.cpuP = null; T.until(() => S.phase === 'pitch' && S.ball.fy <= 12, 900); if (S.phase !== 'pitch') continue; T.press('d');
