@@ -302,7 +302,7 @@ button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
     </div>
     <label class="tip"><input type="checkbox" id="tips"> Show tips during the game</label>
     <button class="big-btn" id="start" type="button">START</button>
-    <small id="ver">Version 2.03</small>
+    <small id="ver">Version 2.04</small>
   </section>
 
   <section class="screen" id="setup" hidden>
@@ -345,7 +345,7 @@ button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
       </div>
     </div>
     <button class="lback" id="lback" type="button">BACK</button>
-    <small class="lver" id="lver">Version 2.03</small>
+    <small class="lver" id="lver">Version 2.04</small>
   </section>
 
   <section class="screen" id="dbg" hidden>
@@ -411,7 +411,7 @@ button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
     <div class="row"><button class="big-btn" id="qyes" type="button">QUIT TO MENU</button><button class="big-btn" id="qno" type="button" style="background:#2f6fe0">KEEP PLAYING</button></div>
     <div class="row"><button class="big-btn alt" id="qmove" type="button">MOVE CONTROLS</button><button class="big-btn alt" id="qvol" type="button">VOLUME</button></div> <!-- volume sub menu (user, Nov 29, version 1.91) -->
     <div class="qsw"><span id="qshh">Tap the red button to switch hit</span><span id="qshl">BATS RIGHT</span></div> <!-- the game's own red button, in its usual spot, switches (user, Nov 28, version 1.88) -->
-    <small class="lver" id="qver">Version 2.03</small>
+    <small class="lver" id="qver">Version 2.04</small>
   </section>
 
 
@@ -452,7 +452,7 @@ var START_SP = { u: 0.975, d: 1.6575, l: 1.25, r: 1.25 };
 var LACC = 0.022, LV_HUMAN = 2.6, LV_CPU = 0.9;
 var PLATE_HALF = 2.4, BALL_R = 0.7, BAT_REACH = 4.9;
 var CONTACT_T = 6, POWER_CT = 4, SWING_LEN = 16, POWER_LEN = 12, BUNT_LEN = 26, IDEAL_FY = 3.0, SWING_W = 7.5, LATE_W = 12; /* late contact allowed further past the sweet spot (it goes foul to the right) */
-var BALLMAX = 3.6 /* the fastest hit, 10% slower (user, Nov 7, version 1.58; was 4.0). Speeds off the bat, at the fence, for bobbles and on the readout are % of this */, DECAY = 0.997, FRICTION = 0.004;
+var BALLMAX = 3.96 /* 10% faster (user, Nov 29, version 2.04; was 3.6): every hit comes off the bat 10% faster, contact, power, mishits and bunts;  the fastest hit, 10% slower (user, Nov 7, version 1.58; was 4.0). Speeds off the bat, at the fence, for bobbles and on the readout are % of this */, DECAY = 0.997, FRICTION = 0.004;
 var WINDUP_T = 40;
 /* batter placement: at contact the level bat sits on the plate's top edge (y 352) and its tip reaches past the plate (x 433) */
 var BAT_S = 0.873, BAT_LEN = 29.5, /* drawn length only (version 82; was 33): hitting uses BAT_REACH */ BAT_X = 398, BAT_Y = 347.5 + 22.3 * 0.873;
@@ -481,6 +481,7 @@ var FIELDERS = [
   { id: 'C', x: 0, y: -21, r: 4, inf: true },
   { id: '1B', x: 50, y: 86, r: 4.2, inf: true },
   { id: '2B', x: 20, y: 118, r: 4.2, inf: true },
+  { id: 'SS', x: -20, y: 118, r: 4.2, inf: true }, /* the shortstop (user, Nov 29, version 2.04): the second baseman's spot mirrored to the left of second base */
   { id: '3B', x: -50, y: 86, r: 4.2, inf: true },
   { id: 'LF', x: -69.7, y: 154.1, r: 6, inf: false }, /* 25% closer to the fence along his line from home plate: 35.6 from it, now 26.7 (user, Nov 6, version 1.55; was -66, 146) */
   { id: 'CF', x: 0, y: 181, r: 6, inf: false }, /* 8 ft closer to the wall, 22 ft from it (user, Nov 25, version 1.79; was 173). Before that: 25% closer to the fence: it is at 203, he was 40 away, now 30 (user, Nov 6, version 1.51; was y 163) */
@@ -492,11 +493,12 @@ var BAG_D = 3.4;
 var BASES = { 1: [63.6 - BAG_D, 63.6], 2: [0, 127.3], 3: [-63.6 + BAG_D, 63.6], 4: [0, -1] };
 var DIR_BASE = { r: 1, u: 2, l: 3, d: 4 };
 var PAIRS = { r: ['1B', 'RF'], u: ['2B', 'CF'], l: ['3B', 'LF'], d: ['C', 'C'] };
-var COVER = { '1B': 1, '2B': 2, '3B': 3, 'C': 4 };
+var COVER = { '1B': 1, '2B': 2, '3B': 3, 'C': 4 }; /* the shortstop's base depends on the play (coverers, version 2.04) */
+function midMan() { return S.bb && S.bb.x < 0 ? 'SS' : '2B'; } /* the middle infielder on the ball's side: the shortstop left of center, the second baseman right */
 var FSPD = 0.32, RSPD = 0.459, THROW = 1.2;
 function homePos() { var o = {}; FIELDERS.forEach(function (f) { o[f.id] = { x: f.x, y: f.y, mv: 0 }; }); return o; }
 function dist2(ax, ay, bx, by) { var x = ax - bx, y = ay - by; return Math.sqrt(x * x + y * y); }
-var FNAME = { P: 'pitcher', C: 'catcher', '1B': 'first baseman', '2B': 'second baseman', '3B': 'third baseman', LF: 'left fielder', CF: 'center fielder', RF: 'right fielder' };
+var FNAME = { P: 'pitcher', C: 'catcher', '1B': 'first baseman', '2B': 'second baseman', SS: 'shortstop', '3B': 'third baseman', LF: 'left fielder', CF: 'center fielder', RF: 'right fielder' };
 
 /* ============ themes ============ */
 var THEMES = {
@@ -1871,7 +1873,7 @@ function tryContact() {
     var a2 = rnd();
     if (!sw.aim) ang = (a2 * 2 - 1) * 10;
     else { ang = rnd() < 0.08 ? 47 + a2 * 11 : 14 + a2 * 26; if (sw.aim === 'r') ang = -ang; }
-    ev = rnd() < 0.25 ? 0.6 + 0.2 * r : 0.38 + 0.27 * r;
+    ev = (rnd() < 0.25 ? 0.6 + 0.2 * r : 0.38 + 0.27 * r) * 1.1; /* bunts 10% faster too (version 2.04) */
   }
   else {
     /* contact swing (user, Nov 1, version 1.14): a higher floor and less dependence on pitch speed, 1.80 off the slowest pitch to about 2.81 off the fastest
@@ -1986,7 +1988,7 @@ function wildPitch() {
 function resetPlay(keepF) {
   S.cpuRunning = false; S.cpuRunTo = 0; S.animStart = null; S.gatherT = 0; S.windT = 0; S.thrWait = 0; S.pivot = false; S.quick = false; S.queued = null; S.followT = 0; S.followId = null; S.freePlay = false; S.autoRun = 0; S.safeHold = 0;
   if (!keepF) { S.F = homePos(); S.F.P.x = S.pOff || 0; ['1B', '2B', '3B'].forEach(function (id) { var hs = holdSpot(id); S.F[id].x = hs[0]; S.F[id].y = hs[1]; }); } /* basemen start each pitch holding their runners */
-  S.ctl = 'P'; S.pSteer = false; S.holder = null; S.thr = null; S.playT = 0; S.rd = null; S.cpuChase = null; S.ofChase = null; S.cpuThrow = 0; S.thrFrom = null; S.thrT = 0; S.live = null; S.wildWait = false; S.holdT = 0;
+  S.ctl = 'P'; S.pSteer = false; S.holder = null; S.thr = null; S.playT = 0; S.rd = null; S.cpuChase = null; S.ofChase = null; S.secMan = null; S.cpuThrow = 0; S.thrFrom = null; S.thrT = 0; S.live = null; S.wildWait = false; S.holdT = 0;
 }
 function defenseHuman() { return !S.ai[pitSide()]; }
 function switchOk() { return !!S && !S.over && (S.phase === 'result' || (S.phase === 'ready' && !S.ball && !S.pick)); } /* while a call shows the ball is dead even if the pitch is still drawn (it greyed out NEXT BATTER after a walk or strikeout; user, Nov 29, version 1.99) */ /* any dead ball: no pitch or play live (user, Nov 28, version 1.88) */
@@ -2100,6 +2102,16 @@ function coverers() {
   if (S.live && S.live.kind === 'wild') c.P = 4;
   /* the first baseman goes after the ball: the pitcher breaks for first at once (user, Nov 14, version 1.71; before, only once the first baseman had it) */
   if (pCoversFirst()) c.P = 1; /* wild pitch: the catcher goes after the ball, the pitcher covers home (user, Nov 8, version 1.68) */
+  /* second and third with a shortstop (user, Nov 29, version 2.04): one side plays the ball, the other covers the base. If the third baseman is on the ball,
+     the shortstop covers third and the second baseman second; if the shortstop or the second baseman is on it, the other one covers second;
+     otherwise whichever of the two is closer to second covers it (the second baseman on a tie) */
+  var onBall = function (id) { return S.holder === id || S.cpuChase === id || (defenseHuman() && S.ctl === id && !!S.bb && !S.bb.foul && (S.phase === 'batted')); };
+  delete c['2B'];
+  if (onBall('3B') && !onBall('SS')) { delete c['3B']; c.SS = 3; c['2B'] = 2; }
+  else if (onBall('SS')) c['2B'] = 2;
+  else if (onBall('2B')) c.SS = 2;
+  else { var b2 = BASES[2], d2 = dist2(S.F['2B'].x, S.F['2B'].y, b2[0], b2[1]), ds = dist2(S.F.SS.x, S.F.SS.y, b2[0], b2[1]); c[ds < d2 ? 'SS' : '2B'] = 2; }
+  if ((S.holder === '2B' || S.holder === 'SS') && (S.holder === S.secMan || dist2(S.F[S.holder].x, S.F[S.holder].y, BASES[2][0], BASES[2][1]) < 4.5)) { delete c['2B']; delete c.SS; } /* he took the throw at second, or has the ball on the bag: he is the man at second, nobody else covers it */
   if (S.holder === '1B') {
     delete c['1B'];
     /* pitcher covers only when the first baseman has the ball away from the bag and isn't taking it there himself */
@@ -2127,7 +2139,7 @@ function defense(inp) {
       if (!inp.dir) requestThrow('P');
       else { var bs = DIR_BASE[inp.dir], cw = coverFor(bs); if (baseCovered(bs, ctl) || (cw && cw !== ctl)) { S.autoRun = 0; requestThrow(bs); } else S.autoRun = bs; }
     }
-    else if (inp.dir) { var pr = PAIRS[inp.dir]; S.ctl = ctl === pr[0] ? pr[1] : ctl === pr[1] ? pr[0] : pr[0]; }
+    else if (inp.dir) { var pr = inp.dir === 'u' ? [midMan(), 'CF'] : PAIRS[inp.dir]; S.ctl = ctl === pr[0] || (inp.dir === 'u' && (ctl === '2B' || ctl === 'SS')) ? pr[1] : pr[0]; } /* up: the second baseman or the shortstop, whichever side the ball is on, or the center fielder (version 2.04) */
     else S.ctl = 'P';
   } else if (inp.vx || inp.vy) { S.autoRun = 0; if (ctl === 'P') S.pSteer = true; moveVec(ctl, inp.vx, inp.vy); }
   else if (S.autoRun && S.holder === ctl) { var ab = basePos(S.autoRun); moveToward(ctl, ab[0], ab[1], FSPD); }
@@ -2168,7 +2180,7 @@ function cpuHolder() {
   }
   /* a runner coming at the base this fielder plays (user, Nov 29, version 1.96): if he can get to a spot on the runner's path before the runner
      does, he goes and tags him; if he can't, but he can beat him to the base, he runs to the base. Only when neither works does he throw */
-  var myBase = { '1B': 1, '2B': 2, '3B': 3 }[hid]; /* not the catcher: he keeps to the plate on a play at home (version 1.46) */
+  var myBase = { '1B': 1, '2B': 2, SS: 2, '3B': 3 }[hid]; /* not the catcher: he keeps to the plate on a play at home (version 1.46) */
   if (myBase && !steal) {
     var tag = null, toBag = false;
     S.runners.forEach(function (r) {
@@ -2303,7 +2315,7 @@ function pickChaser(ex, group) {
   if (group === 'inf' && !bb.bunt && Math.sqrt(bb.x * bb.x + bb.y * bb.y) > 112) return null; /* once it is past the infield it's the outfield's ball (an infielder already on it keeps going, see chaseBall) */
   FIELDERS.forEach(function (f) {
     if (skip(f.id) || (group === 'of') !== isOF(f.id)) return;
-    if (bb.bunt && (f.id === '3B' || f.id === '2B') && forceAt(f.id === '3B' ? 3 : 2)) return; /* on a bunt with a force at his base he stays to cover it (user, Nov 29, version 1.97) */
+    if (bb.bunt && (f.id === '3B' || f.id === '2B' || f.id === 'SS') && forceAt(f.id === '3B' ? 3 : 2)) return; /* on a bunt with a force at his base he stays to cover it (user, Nov 29, version 1.97; the shortstop with the second baseman, 2.04) */
     var it = intercept(f.id);
     if (group === 'of') { if (it.t < bt) { bt = it.t; best = f.id; } return; }
     if (it.t >= 240) return; /* can't get there */
@@ -2320,7 +2332,7 @@ function pickChaser(ex, group) {
 function infielder(id) { return !!id && !isOF(id); }
 /* the backup outfielder is the one on the ball's side (user, Nov 29, version 2.00): by the way the ball is heading, fair ground split in thirds,
    right fielder more than 15 degrees to the right, left fielder more than 15 to the left, center fielder up the middle */
-function sideOF(ex) { var a = Math.atan2(S.bb.ux, S.bb.uy) * 180 / PI, id = a > 15 ? 'RF' : a < -15 ? 'LF' : 'CF'; return id === ex ? pickChaser(ex, 'of') : id; }
+function sideOF(ex) { var a = (S.bb.wall ? Math.atan2(S.bb.x, S.bb.y) : Math.atan2(S.bb.ux, S.bb.uy)) * 180 / PI, /* off the wall it's coming back in, so go by where it is (version 2.04) */ id = a > 15 ? 'RF' : a < -15 ? 'LF' : 'CF'; return id === ex ? pickChaser(ex, 'of') : id; }
 function chaseBall(ex) {
   var bb = S.bb, wild = S.live && S.live.kind === 'wild', inField = Math.sqrt(bb.x * bb.x + bb.y * bb.y) <= 112;
   /* an infielder once sent keeps going past the infield as long as he can still reach it (user, Nov 29, version 2.00; 1.85 stopped him at 112 ft) */
@@ -2456,7 +2468,7 @@ function playMotion(dIn, free) {
       var got = null, gd = 5;
       if (t.player && dist2(S.F[t.player].x, S.F[t.player].y, t.x, t.y) < 8) got = t.player; /* the intended man still makes the catch if he drifted a little */
       else FIELDERS.forEach(function (f) { if (f.id === S.thrFrom) return; var fp = S.F[f.id], dd = dist2(fp.x, fp.y, t.x, t.y); if (dd < gd) { gd = dd; got = f.id; } });
-      if (got) { giveBall(got); S.pivot = !!BASES[t.base] && !isOF(got) && got !== 'C'; if (BASES[t.base] && defenseHuman()) { var tb2 = basePos(t.base); if (dist2(S.F[got].x, S.F[got].y, tb2[0], tb2[1]) > (t.base === 2 && S.live && S.live.kind === 'steal' ? 4 : 1)) S.autoRun = t.base; } } /* caught short of the bag: he keeps going onto it */
+      if (got) { giveBall(got); if (t.base === 2 && (got === '2B' || got === 'SS')) S.secMan = got; S.pivot = !!BASES[t.base] && !isOF(got) && got !== 'C'; if (BASES[t.base] && defenseHuman()) { var tb2 = basePos(t.base); if (dist2(S.F[got].x, S.F[got].y, tb2[0], tb2[1]) > (t.base === 2 && S.live && S.live.kind === 'steal' ? 4 : 1)) S.autoRun = t.base; } } /* caught short of the bag: he keeps going onto it */
       else { /* nobody there: it hits the ground and keeps rolling the way it was thrown */
         var tdx = t.tx - t.sx, tdy = t.ty - t.sy, tl = Math.sqrt(tdx * tdx + tdy * tdy) || 1;
         bb.ux = tdx / tl; bb.uy = tdy / tl; bb.v = THROW * 0.55; bb.touched = true; sfx('thud');
@@ -3079,7 +3091,7 @@ function frame(now) {
    as { a, b, r }: ticks a..b, r = [[tick, input], ...] where the input changes (the first entry is at a). */
 var SB_URL = 'https://vllofxlevtzdnzlfpdgr.supabase.co', SB_KEY = 'sb_publishable_ruxvfVbnWPwaM2QzUkuEYg_YBlgSCom';
 var SB_JS = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.3/dist/umd/supabase.js';
-var PROTO = '2.03'; /* only games on the same build are listed; must match the version label (1.00 was version 100) */
+var PROTO = '2.04'; /* only games on the same build are listed; must match the version label (1.00 was version 100) */
 var NET = {
   id: Math.random().toString(36).slice(2, 10), name: '', sb: null, lobby: null, ch: null, live: false, hosting: false, asked: null, reqs: {}, oppName: '', oppId: null, pend: null, lastP: null, changed: false,
   log: {}, oppAck: 0, lastSent: 0, lastResend: 0, stepOk: true, stallAt: 0, wait: null, WAIT_MS: 30000, waitUntil: 0, shownSec: -1,

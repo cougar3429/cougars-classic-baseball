@@ -109,11 +109,11 @@ CHECKS = {
   T.start(false); S = T.C.S; T.until(() => S.phase === 'ready', 600); T.put([1]); T.I.takeLeads(); T.run(5); T.press(null); res.runner = { pick: S.pick };
   return { ok: !res.empty.pick && res.empty.shook && res.empty.phase === 'ready' && !res.after.pick && res.runner.pick, res }; }""",
 'outfielder plays the carom (version 1.42): on a ball to the wall in the gap, the computer outfielder runs diagonally toward where it will come off the wall, not straight out to the wall first': r"""() => {
-  T.start(false); const S = T.C.S; S.seed = 111; T.hit(12, 2.6); S.ctl = 'P'; /* 2.6 since 1.51 (the center fielder plays deeper) */ let who = null, p0 = null, pw = null;
-  for (let i = 0; i < 400 && !S.holder && !(S.bb && S.bb.gone); i++) { T.C.tick(); if (S.cpuChase && !who) { who = S.cpuChase; p0 = [S.F[who].x, S.F[who].y]; } if (S.bb.wall && !pw && who) pw = [S.F[who].x, S.F[who].y]; }
+  T.start(false); const S = T.C.S; S.seed = 111; T.hit(14, 3.6); /* left-center, hard enough to get past the shortstop and reach the wall (version 2.04; was 12 at 2.6) */ S.ctl = 'P'; /* 2.6 since 1.51 (the center fielder plays deeper) */ let who = null, p0 = null, pw = null;
+  for (let i = 0; i < 400 && !S.holder && !(S.bb && S.bb.gone); i++) { T.C.tick(); const oc = ['LF', 'CF', 'RF'].includes(S.cpuChase) ? S.cpuChase : S.ofChase; if (oc && !who) { who = oc; p0 = [S.F[who].x, S.F[who].y]; } /* the outfielder on it (an infielder may start after it first, version 2.04) */ if (S.bb.wall && !pw && who) pw = [S.F[who].x, S.F[who].y]; }
   if (!pw) return { ok: false, why: 'never reached the wall', who };
   const dx = Math.abs(pw[0] - p0[0]), dy = Math.abs(pw[1] - p0[1]);
-  return { ok: who === 'CF' && dx > dy, who, sideways: +dx.toFixed(1), outward: +dy.toFixed(1), fielded: S.holder }; }""",
+  return { ok: (who === 'CF' || who === 'LF') && dx > dy, who, sideways: +dx.toFixed(1), outward: +dy.toFixed(1), fielded: S.holder }; }""",
 'steal home and the bunt (version 1.41): before the wind-up, down + button orders the runner on third to steal home (no bunt); once the wind-up starts it only bunts': r"""() => { const res = {};
   T.start(true); let S = T.C.S; T.until(() => S.phase === 'ready', 600); T.put([3]); T.I.takeLeads(); S.cpuP = { slide: 0, delay: 40, type: 'fast', sign: 1, target: 0, pick: 0 }; S.pt = 0; T.run(10);
   T.press('d'); let r = S.runners.find(x => !x.bat); res.ready = { go: r.go, squared: !!S.sw };
@@ -269,9 +269,9 @@ CHECKS = {
   return { ok: Object.keys(res).every(runs), res }; }""",
 
 'home run chance (versions 1.25, 1.54, 1.80): all chances x 0.925 (40% becomes 37%); power swings: +25 at 55% speed or more at the fence, +10 near the lines; contact swings get no bonus': r"""() => { const res = {};
-  for (const [name, frac, x, pw] of [['50% center', 0.50, 0, 1], ['54% center', 0.54, 0, 1], ['55% center', 0.55, 0, 1], ['70% center', 0.70, 0, 1], ['50% near line', 0.50, 120, 1], ['contact 70% center', 0.70, 0, 0], ['contact 50% near line', 0.50, 120, 0]]) {
+  for (const [name, frac, x, pw] of [['50% center', 0.50, 0, 1], ['54% center', 0.54, 0, 1], ['55% center', 0.5501, 0, 1], ['70% center', 0.70, 0, 1], ['50% near line', 0.50, 120, 1], ['contact 70% center', 0.70, 0, 0], ['contact 50% near line', 0.50, 120, 0]]) {
     T.start(true); const S = T.C.S; S.phase = 'batted'; S.live = { kind: 'hit', still: 0 }; const y = x ? 130 : 200, d = Math.hypot(x, y); /* near the line but fair (was 150, 115: in foul ground, never a homer since version 1.77) */
-    S.bb = T.I.mkBall(x, y); S.bb.pw = !!pw; S.bb.wall = false; S.bb.v = frac * 3.6; S.spd = { ev: 3, wall: null }; T.I.batterToFirst(false); T.I.wallHit(d);
+    S.bb = T.I.mkBall(x, y); S.bb.pw = !!pw; S.bb.wall = false; S.bb.v = frac * 3.96; S.spd = { ev: 3, wall: null }; /* top speed 3.96 since 2.04 */ T.I.batterToFirst(false); T.I.wallHit(d);
     res[name] = +S.spd.wall.ch.toFixed(2);
   }
   /* before the 7.5% cut (version 1.80): 50, 54, 80, 95, 60, 70, 50 */
@@ -388,7 +388,7 @@ CHECKS = {
   for (let i = 0; i < 240; i++) { T.start(true); const S = T.C.S; S.seed = 7000 + i; S.cpuP = null; const power = i % 2 === 1;
     T.until(() => S.phase === 'pitch' && S.ball.fy <= 20 - (i % 20), 900); if (S.phase !== 'pitch') continue; let sp = S.ball.sp; T.press(power ? 'u' : null);
     for (let k = 0; k < 40 && !S.bb; k++) { if (S.ball) sp = S.ball.sp; T.C.tick(); } if (!S.bb || !S.sw || S.sw.type === 'bunt' || !(S.bb.ev > 0)) continue; res.n++; /* pitch speed at contact (the pitcher can still speed it up) */
-    const pf = Math.max(0, Math.min(1, (sp - 0.819) / (2.34 - 0.819))), f = S.bb.ev / 3.6, rng = k => [R[k][0][0] + (R[k][1][0] - R[k][0][0]) * pf, R[k][0][1] + (R[k][1][1] - R[k][0][1]) * pf];
+    const pf = Math.max(0, Math.min(1, (sp - 0.819) / (2.34 - 0.819))), f = S.bb.ev / 3.96, rng = k => [R[k][0][0] + (R[k][1][0] - R[k][0][0]) * pf, R[k][0][1] + (R[k][1][1] - R[k][0][1]) * pf];
     const inR = k => { const x = rng(k); return f >= x[0] - 0.001 && f <= x[1] + 0.001; };
     if (power) { res.pow++; if (inR('mishit')) res.mis++; else if (!inR('power')) res.bad.push(['power', +f.toFixed(3), +pf.toFixed(2)]); }
     else if (!inR('contact')) res.bad.push(['contact', +f.toFixed(3), +pf.toFixed(2)]); }
@@ -735,6 +735,24 @@ CHECKS = {
   S = setup([1]); res.nobodyOnThird = firstThrow(S, 120);
   return { ok: res.stays === 'P' && res.pGot && (res.breaks === 4 || res.breaks === 'tag') && res.alreadyRunning !== 'P' && res.nobodyOnThird === 2, res }; }""",
 
+"shortstop (version 2.04): he stands left of second, mirroring the second baseman; one side plays the ball, the other covers the base; up + button picks the middle infielder on the ball's side, then the center fielder": r"""() => { const I = window.__ccbi, res = {};
+  T.start(false); let S = T.C.S; res.spot = [S.F.SS.x, S.F.SS.y];
+  const cov = (setup) => { T.start(false); S = T.C.S; T.put([1]); T.hit(0, 1.2); T.C.tick(); setup(); const c = I.coverers(); return { b2: Object.keys(c).filter(k => c[k] === 2).join(','), b3: Object.keys(c).filter(k => c[k] === 3).join(',') }; };
+  res.ssOnBall = cov(() => { S.cpuChase = 'SS'; });
+  res.twoOnBall = cov(() => { S.cpuChase = '2B'; });
+  res.thirdOnBall = cov(() => { S.cpuChase = '3B'; });
+  res.nobody = cov(() => { S.cpuChase = 'P'; });
+  const pick = (ang) => { T.start(false); S = T.C.S; T.hit(ang, 1.2); T.C.tick(); S.ctl = 'P'; T.press('u'); const a = S.ctl; T.press('u'); const b = S.ctl; T.press('u'); return [a, b, S.ctl]; };
+  res.upLeft = pick(20); res.upRight = pick(-20);
+  return { ok: res.spot[0] === -20 && res.spot[1] === 118 && res.ssOnBall.b2 === '2B' && res.twoOnBall.b2 === 'SS' && res.thirdOnBall.b3 === 'SS' && res.thirdOnBall.b2 === '2B' && res.nobody.b2 === '2B' && res.nobody.b3 === '3B'
+    && res.upLeft.join() === 'SS,CF,SS' && res.upRight.join() === '2B,CF,2B', res }; }""",
+
+"hit speed (version 2.04): every hit 10% faster, the top speed with it (3.96, was 3.6); bunts too": r"""() => { const res = { bunts: [] };
+  for (let i = 0; i < 60; i++) { T.start(true); const S = T.C.S; S.seed = 9000 + i; S.cpuP = null; T.until(() => S.phase === 'pitch' && S.ball.fy <= 12, 900); if (S.phase !== 'pitch') continue; T.press('d');
+    for (let k = 0; k < 60 && !S.bb; k++) T.C.tick(); if (S.bb && S.bb.bunt) res.bunts.push(+S.bb.ev.toFixed(3)); }
+  const lo = Math.min(...res.bunts), hi = Math.max(...res.bunts);
+  return { ok: res.bunts.length > 10 && lo >= 0.38 * 1.1 - 0.001 && hi <= 0.8 * 1.1 + 0.001 && hi > 0.8, n: res.bunts.length, lo, hi }; }""",
+
 "switch hit not greyed while a call shows (version 1.99): after a walk or strikeout (the pitch still drawn) the red button works and says NEXT BATTER": r"""() => { const out = {}; const $ = id => document.getElementById(id);
   for (const [name, after] of [['ab', 'ab'], ['out', 'out'], ['pitch', 'pitch']]) { T.start(true); const S = T.C.S; T.until(() => S.phase === 'ready', 600);
     S.phase = 'result'; S.after = after; S.rt = 200; S.ball = { fx: 0, fy: -2, sp: 1, lv: 0, crossed: true };
@@ -827,9 +845,9 @@ CHECKS = {
 
 'timed throw: the pitcher holds his throw to second until the cover man will be there, and he takes it on the bag': r"""() => { T.start(false); const S = T.C.S; T.put([1]); T.hit(0, 1.2);
   T.until(() => S.holder === 'P', 400); T.press('u'); let held = 0; for (let i = 0; i < 200 && !S.thr && S.holder; i++) { if (S.thrWait > 0) held++; T.C.tick(); }
-  const runner = S.runners.find(r => !r.bat); T.until(() => !S.thr, 300); const f = S.F['2B'], off = Math.hypot(f.x, f.y - 127.3);
+  const runner = S.runners.find(r => !r.bat), cov = S.thr ? S.thr.player : null, onBag0 = cov ? Math.hypot(S.F[cov].x, S.F[cov].y - 127.3) < 4.5 : false; T.until(() => !S.thr, 300); const f = S.F[cov || '2B'], off = Math.hypot(f.x, f.y - 127.3); /* the second baseman or the shortstop, whoever covers (version 2.04) */
   T.until(() => S.phase !== 'batted' || runner.out, 400);
-  return { ok: held > 0 && runner.out && /second baseman/.test(runner.how) && off < 1, heldTicks: held, distanceFromBag: +off.toFixed(2), runner: runner.out ? runner.how : 'safe' }; }""",
+  return { ok: (held > 0 || onBag0) && runner.out && /second baseman|shortstop/.test(runner.how) && off < 1, heldTicks: held, coverAlreadyOnBag: onBag0, coverMan: cov, distanceFromBag: +off.toFixed(2), runner: runner.out ? runner.how : 'safe' }; }""",
 
 'a pitch the catcher can reach is never a wild pitch (the screen-edge walls never decide a play)': r"""() => { let a = 77; const r = () => { a = (a * 1103515245 + 12345) & 0x7fffffff; return a / 0x7fffffff; };
   let n = 0, wild = 0, inReach = 0;
