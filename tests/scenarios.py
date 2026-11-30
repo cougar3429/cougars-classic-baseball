@@ -364,11 +364,11 @@ CHECKS = {
   const big = ['pl', 'pr'].every(id => document.getElementById(id).classList.contains('big'));
   const res = { ok: big && hit('menu') && hit('mute'), big, menu: hit('menu'), mute: hit('mute') }; ttl.hidden = was; return res; }""",
 
-'foul line (version 1.14): a grounder rolling along the line past first or third is fair; one clearly off it is foul': r"""() => { const res = [];
-  for (const side of [1, -1]) for (const [d, want] of [[0, 'fair'], [2.5, 'fair'], [4.5, 'fair'], [7, 'foul']]) {
+'foul line (versions 1.14, 2.08): a grounder rolling along the line past first or third is fair while its center on the ground is on the chalk (0.9 units of |x| - y); off it is foul': r"""() => { const res = [];
+  for (const side of [1, -1]) for (const [d, want] of [[0, 'fair'], [0.8, 'fair'], [1.1, 'foul'], [2.5, 'foul'], [7, 'foul']]) {
     T.start(false); const S = T.C.S; S.phase = 'batted'; S.live = { kind: 'hit', still: 0 }; S.sw = null;
     S.bb = { bunt: false, x: side * (20 + d), y: 20, ux: side * 0.70711, uy: 0.70711, v: 1.4, ev: 1.4, dist: 0, h: 0, hPeak: 0, foul: false, wall: false, t: 40, gone: false, touched: false };
-    T.I.batterToFirst(false); ['1B', '3B', 'P', 'C', 'RF', 'LF', '2B', 'CF'].forEach(id => { S.F[id].x = 0; S.F[id].y = 200; });
+    T.I.batterToFirst(false); ['1B', '3B', 'P', 'C', 'RF', 'LF', '2B', 'SS', 'CF'].forEach(id => { S.F[id].x = 0; S.F[id].y = 200; });
     let got = 'fair'; for (let k = 0; k < 120; k++) { T.C.tick(); if (S.bb && S.bb.foul) { got = 'foul'; break; } if (S.bb && S.bb.fairLocked) break; }
     res.push([side > 0 ? 'first' : 'third', d, want, got]);
   } return { ok: res.every(x => x[2] === x[3]), res }; }""",
@@ -549,8 +549,8 @@ CHECKS = {
   const go = ang => { T.start(true); const S = T.C.S; T.put([]); T.hit(ang, 3.6); S.bb.pw = true; S.spd = { ev: 3.6, wall: null }; let n = 0;
     while (S.phase === 'batted' && !S.bb.wall && !S.bb.gone && n < 400) { T.C.tick(); n++; }
     return { foul: S.bb.foul, wall: S.bb.wall, hr: !!S.hr, live: !!S.live, fg: +(Math.abs(S.bb.x) - S.bb.y).toFixed(1), ch: S.spd && S.spd.wall && S.spd.wall.ch }; };
-  res.left = go(47); res.right = go(-47); res.line = go(46);
-  const ok = [res.left, res.right].every(r => !r.foul && r.wall && !r.hr && r.live && r.ch === 0 && r.fg > 5.5) && res.line.ch > 90; /* on the chalk: still a home run chance (92.5% since version 1.80, so not certain) */
+  res.left = go(45.5); res.right = go(-45.5); res.line = go(45); /* half a degree foul: on the chalk past the bag, foul ground by the wall (version 2.08; was 47 and 46 with the old wide line) */
+  const ok = [res.left, res.right].every(r => !r.foul && r.wall && !r.hr && r.live && r.ch === 0 && r.fg > 0.9) && res.line.ch > 90; /* on the chalk: still a home run chance (92.5% since version 1.80, so not certain) */
   return { ok, res }; }""",
 
 "infielder and pitcher throws home 80 ft/s, double play pivot 80 ft/s (version 1.78); other infield throws stay 72, outfielders and catcher unchanged": r"""() => { T.start(true); const S = T.C.S; const f = (id, b) => Math.round(T.I.armFor(id, b) * 60 * 10) / 10;
@@ -600,7 +600,7 @@ CHECKS = {
   return { ok: res.lights === 3 && res.atThird === 3 && res.nextHalf === 0, res }; }""",
 
 "infield and outfield picked separately (version 1.85): on a grounder one infielder and one outfielder go at once; a sent infielder keeps after it while it's in the infield (it used to switch to the left fielder at the first re-check); an outfielder never takes it from him there": r"""() => { const res = {};
-  for (const human of [false, true]) { T.start(human ? false : true); const S = T.C.S; T.put([]); T.hit(20, 1.6); const f3 = { x: S.F['3B'].x, y: S.F['3B'].y }, lf = { x: S.F.LF.x, y: S.F.LF.y };
+  for (const human of [false, true]) { T.start(human ? false : true); const S = T.C.S; T.put([]); T.hit(20, 1.5); const f3 = { x: S.F['3B'].x, y: S.F['3B'].y }, lf = { x: S.F.LF.x, y: S.F.LF.y };
     let both = false, ofTook = false; for (let i = 0; i < 300 && S.phase === 'batted' && !S.holder; i++) { T.C.tick();
       if (S.playT > 30 && S.cpuChase === '3B' && S.ofChase === 'LF') both = true; if (Math.hypot(S.bb.x, S.bb.y) <= 112 && S.cpuChase === 'LF') ofTook = true; }
     res[human ? 'you' : 'cpu'] = { both, ofTook, holder: S.holder, lfMoved: Math.hypot(S.F.LF.x - lf.x, S.F.LF.y - lf.y) > 5 || S.holder === '3B' }; }
