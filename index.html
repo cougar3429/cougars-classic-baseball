@@ -302,7 +302,7 @@ button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
     </div>
     <label class="tip"><input type="checkbox" id="tips"> Show tips during the game</label>
     <button class="big-btn" id="start" type="button">START</button>
-    <small id="ver">Version 2.00</small>
+    <small id="ver">Version 2.01</small>
   </section>
 
   <section class="screen" id="setup" hidden>
@@ -345,7 +345,7 @@ button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
       </div>
     </div>
     <button class="lback" id="lback" type="button">BACK</button>
-    <small class="lver" id="lver">Version 2.00</small>
+    <small class="lver" id="lver">Version 2.01</small>
   </section>
 
   <section class="screen" id="dbg" hidden>
@@ -411,7 +411,7 @@ button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
     <div class="row"><button class="big-btn" id="qyes" type="button">QUIT TO MENU</button><button class="big-btn" id="qno" type="button" style="background:#2f6fe0">KEEP PLAYING</button></div>
     <div class="row"><button class="big-btn alt" id="qmove" type="button">MOVE CONTROLS</button><button class="big-btn alt" id="qvol" type="button">VOLUME</button></div> <!-- volume sub menu (user, Nov 29, version 1.91) -->
     <div class="qsw"><span id="qshh">Tap the red button to switch hit</span><span id="qshl">BATS RIGHT</span></div> <!-- the game's own red button, in its usual spot, switches (user, Nov 28, version 1.88) -->
-    <small class="lver" id="qver">Version 2.00</small>
+    <small class="lver" id="qver">Version 2.01</small>
   </section>
 
 
@@ -1257,7 +1257,7 @@ function ordinal(n) { var s = ['th', 'st', 'nd', 'rd'], v = n % 100; return n + 
 /* ============ runners ============
    A runner stands on base `at` (to == null) or is on the way from `at` to `to` (an adjacent base), p = 0..1 along that leg.
    Bases 1-3; 0 is home as the batter leaves it, 4 is home as a runner scores. */
-var TAG_R = 2.6, TAG_PX = 9, FORCE_R = 3.5, SHORT = 6, TROT_K = 2.5; /* a tag: fielder with the ball within 9 screen pixels of the runner */
+var TAG_R = 2.6, TAG_FT = 11 / KX, FORCE_R = 3.5, SHORT = 6, TROT_K = 2.5; /* a tag: fielder with the ball within 4.2 ft of the runner on the field, the same every way: 11 screen pixels side to side, about 6.5 up and down (user, Nov 29, version 2.01; was 9 screen pixels every way) */
 var BNAME = { 1: 'first', 2: 'second', 3: 'third', 4: 'home' };
 var FDEF = {}; FIELDERS.forEach(function (f) { FDEF[f.id] = f; });
 function basePos(k) { return (k === 0 || k === 4) ? BASES[4] : BASES[k]; }
@@ -2393,8 +2393,8 @@ function checkOuts() {
       if (dist2(h.x, h.y, fp[0], fp[1]) < FORCE_R) { runnerOut(r, 'Forced out at ' + BNAME[r.fb] + by, true); if (S.phase !== 'batted') return; continue; }
     }
     if (r.to == null || r.diveSafe) continue;
-    var rp = rPos(r), tx = (h.x - rp[0]) * KX, ty = (h.y - rp[1]) * KY;
-    if (Math.sqrt(tx * tx + ty * ty) < TAG_PX) { runnerOut(r, 'Tagged out' + by, false); if (S.phase !== 'batted') return; }
+    var rp = rPos(r);
+    if (dist2(h.x, h.y, rp[0], rp[1]) < TAG_FT) { runnerOut(r, 'Tagged out' + by, false); if (S.phase !== 'batted') return; }
   }
 }
 /* runners slide when the ball is arriving at their base about when they are */
@@ -3075,7 +3075,7 @@ function frame(now) {
    as { a, b, r }: ticks a..b, r = [[tick, input], ...] where the input changes (the first entry is at a). */
 var SB_URL = 'https://vllofxlevtzdnzlfpdgr.supabase.co', SB_KEY = 'sb_publishable_ruxvfVbnWPwaM2QzUkuEYg_YBlgSCom';
 var SB_JS = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.3/dist/umd/supabase.js';
-var PROTO = '2.00'; /* only games on the same build are listed; must match the version label (1.00 was version 100) */
+var PROTO = '2.01'; /* only games on the same build are listed; must match the version label (1.00 was version 100) */
 var NET = {
   id: Math.random().toString(36).slice(2, 10), name: '', sb: null, lobby: null, ch: null, live: false, hosting: false, asked: null, reqs: {}, oppName: '', oppId: null, pend: null, lastP: null, changed: false,
   log: {}, oppAck: 0, lastSent: 0, lastResend: 0, stepOk: true, stallAt: 0, wait: null, WAIT_MS: 30000, waitUntil: 0, shownSec: -1,

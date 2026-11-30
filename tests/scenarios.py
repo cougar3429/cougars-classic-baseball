@@ -474,6 +474,15 @@ CHECKS = {
   }
   return { ok, plays: plays.filter(p => p.dropped || p.backup !== p.side || p.handedTo && p.handedTo !== p.side || p.sideMovedAt == null || p.sideMovedAt > 25).slice(0, 8), n: plays.length }; }""",
 
+"tag range (version 2.01): the fielder with the ball tags a runner within 4.2 ft on the field, the same every way: 11 screen pixels side to side, about 6.5 up and down": r"""() => {
+  const I = window.__ccbi, res = {};
+  for (const [name, dx, dy] of [['side10.5', 10.5, 0], ['side11.5', 11.5, 0], ['up6', 0, 6], ['up7', 0, 7], ['down6', 0, -6], ['diag', 7, 4.5], ['diagFar', 8, 5.5]]) {
+    T.start(false); const S = T.C.S; T.put([1]); T.hit(-20, 1.2); T.C.tick();
+    const R = S.runners.find(r => r.at === 1); R.to = 2; R.p = 0.5; S.bb.v = 0; I.giveBall('2B');
+    const rp = I.rPos(R); S.F['2B'].x = rp[0] + dx / 2.635; S.F['2B'].y = rp[1] + dy / 1.55; I.checkOuts(); res[name] = R.out;
+  }
+  return { ok: res['side10.5'] && !res['side11.5'] && res.up6 && !res.up7 && res.down6 && res.diag && !res.diagFar, res }; }""",
+
 'portraits (version 1.03): an out makes the batting team mad with smoke and the fielders happy for 5 s; a run reaction is not cut short': r"""() => { T.start(true); const S = T.C.S, el = id => document.getElementById(id);
   T.until(() => S.phase === 'ready', 600); S.b = 0; S.s = 2; S.cpuP = null;
   T.until(() => S.outs > 0, 3000); if (!S.outs) return { ok: false, why: 'no out' };
