@@ -566,15 +566,19 @@ CHECKS = {
 
 "center fielder starts 22 ft from the wall, 181 ft from home (version 1.79)": r"""() => { T.start(true); const S = T.C.S; T.run(2); const cf = S.F.CF; return { ok: cf.x === 0 && cf.y === 181, at: [cf.x, cf.y] }; }""",
 
-"switch hitting (version 1.81): the red button on the Game Paused screen flips your batter at the plate between pitches, shows his side, greyed when fielding or mid-pitch; new batter back to right; lefty hits mirror; about 2 of 9 computer batters bat left": r"""() => { const res = {};
+"switch hitting (version 1.81): the red button on the Game Paused screen flips your batter at the plate between pitches, shows his side, greyed when fielding; mid-pitch it waits for the next pitch, during a batted ball for the next batter (2.10); new batter back to right; lefty hits mirror; about 2 of 9 computer batters bat left": r"""() => { const res = {};
   T.start(true); let S = T.C.S; T.until(() => S.phase === 'ready', 600); document.getElementById('menu').hidden = false; document.getElementById('menu').click();
   const q = { get disabled() { return document.getElementById('btn').classList.contains('off'); }, click() { document.getElementById('btn').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true })); } }, lab = () => document.getElementById('qshl').textContent; /* the game's own red button while paused (version 1.88) */
   res.start = [S.lefty, q.disabled, lab()]; q.click(); res.flip = [S.lefty, lab()]; q.click(); res.back = [S.lefty, lab()]; q.click();
   document.getElementById('qno').click();
   /* the at-bat ends: a new batter */
   const t0 = S.t; S.phase = 'result'; S.after = 'ab'; S.rt = 1; T.until(() => S.phase === 'ready' && S.t > t0 + 2, 600); res.nextBatter = S.lefty;
-  /* mid-pitch it is greyed and does nothing */
-  S.phase = 'pitch'; S.ball = { fx: 0, fy: 20, sp: 1, lv: 0 }; document.getElementById('menu').click(); res.midPitch = [q.disabled, S.lefty]; q.click(); res.midPitch.push(S.lefty); document.getElementById('qno').click();
+  /* mid-pitch: not greyed; it waits and flips him for his next pitch (version 2.10) */
+  S.phase = 'pitch'; S.ball = { fx: 0, fy: 20, sp: 1, lv: 0 }; document.getElementById('menu').click(); res.midPitch = [q.disabled, S.lefty]; q.click(); res.midPitch.push(S.lefty, lab()); document.getElementById('qno').click();
+  S.phase = 'ready'; S.ball = null; T.C.tick(); res.midPitch.push(S.lefty); S.lefty = false;
+  /* during a batted ball: it goes to the next batter once his at-bat is over */
+  S.phase = 'batted'; S.live = { kind: 'hit', still: 0 }; S.bb = T.I.mkBall(0, 60); document.getElementById('menu').click(); q.click(); res.duringHit = [lab(), S.lefty]; document.getElementById('qno').click();
+  S.phase = 'result'; S.after = 'ab'; S.rt = 50; S.bb = null; T.C.tick(); res.duringHit.push(S.lefty, !!(S.nextL && S.nextL.you)); S.nextL.you = false;
   /* fielding: greyed */
   T.start(false); S = T.C.S; T.until(() => S.phase === 'ready', 600); document.getElementById('menu').click(); res.fielding = [q.disabled, lab()]; document.getElementById('qno').click();
   /* the same swing from each side goes the mirror way */
@@ -587,7 +591,7 @@ CHECKS = {
   /* computer batters */
   let n = 0, l = 0; T.start(false); S = T.C.S; for (let i = 0; i < 900; i++) { S.lefty = null; S.phase = 'ready'; T.C.tick(); if (S.lefty != null) { n++; if (S.lefty) l++; } } res.cpuLeft = +(l / n).toFixed(3);
   const ok = res.start[0] === false && res.start[1] === false && res.start[2] === 'BATS RIGHT' && res.flip[0] === true && res.flip[1] === 'BATS LEFT' && res.back[0] === false
-    && res.nextBatter === false && res.midPitch[0] === true && res.midPitch[1] === res.midPitch[2] && res.fielding[0] === true
+    && res.nextBatter === false && res.midPitch.join() === 'false,false,false,NEXT PITCH: BATS LEFT,true' && res.duringHit.join() === 'NEXT BATTER: BATS LEFT,false,false,true' &&  res.fielding[0] === true
     && res.angR !== 0 && Math.abs(res.angR + res.angL) < 0.01 && res.pack && Math.abs(res.cpuLeft - 2 / 9) < 0.05;
   return { ok, res }; }""",
 
