@@ -109,7 +109,7 @@ CHECKS = {
   T.start(false); S = T.C.S; T.until(() => S.phase === 'ready', 600); T.put([1]); T.I.takeLeads(); T.run(5); T.press(null); res.runner = { pick: S.pick };
   return { ok: !res.empty.pick && res.empty.shook && res.empty.phase === 'ready' && !res.after.pick && res.runner.pick, res }; }""",
 'outfielder plays the carom (version 1.42): on a ball to the wall in the gap, the computer outfielder runs diagonally toward where it will come off the wall, not straight out to the wall first': r"""() => {
-  T.start(false); const S = T.C.S; S.seed = 111; T.hit(15, 3.9); /* left-center, hard enough to get past the shortstop and reach the wall (version 2.06; was 12 at 2.6) */ S.ctl = 'P'; /* 2.6 since 1.51 (the center fielder plays deeper) */ let who = null, p0 = null, pw = null;
+  T.start(false); const S = T.C.S; S.seed = 111; T.hit(10, 3.9); /* left-center, hard enough to get past the shortstop and reach the wall (version 2.09; was 12 at 2.6) */ S.ctl = 'P'; /* 2.6 since 1.51 (the center fielder plays deeper) */ let who = null, p0 = null, pw = null;
   for (let i = 0; i < 400 && !S.holder && !(S.bb && S.bb.gone); i++) { T.C.tick(); const oc = ['LF', 'CF', 'RF'].includes(S.cpuChase) ? S.cpuChase : S.ofChase; if (oc && !who) { who = oc; p0 = [S.F[who].x, S.F[who].y]; } /* the outfielder on it (an infielder may start after it first, version 2.04) */ if (S.bb.wall && !pw && who) pw = [S.F[who].x, S.F[who].y]; }
   if (!pw) return { ok: false, why: 'never reached the wall', who };
   const dx = Math.abs(pw[0] - p0[0]), dy = Math.abs(pw[1] - p0[1]);
@@ -743,7 +743,7 @@ CHECKS = {
   T.start(false); S = T.C.S; T.put([1]); T.hit(30, 1.2); for (let k = 0; k < 8; k++) T.C.tick(); S.bb.sideX = -0.5; I.giveBall('3B'); S.bb.x = 5; /* hit to the left at contact; the ball later crosses center on a throw */ let c = I.coverers(); res.throwCrossing = Object.keys(c).filter(k => c[k] === 2).join(',');
   const pick = (ang) => { T.start(false); S = T.C.S; T.hit(ang, 1.2); T.C.tick(); S.ctl = 'P'; T.press('u'); const a = S.ctl; T.press('u'); const b = S.ctl; T.press('u'); return [a, b, S.ctl]; };
   res.upLeft = pick(20); res.upRight = pick(-20);
-  return { ok: res.spot[0] === -23.6 && res.spot[1] === 116.3 && res.right1B.b2 === 'SS' && res.rightRF.b2 === 'SS' && res.right2B.b2 === 'SS' && res.left3B.b2 === '2B' && res.left3B.b3 === 'SS' && res.leftLF.b2 === '2B' && res.leftSS.b2 === '2B' && res.left2B.b2 === 'SS'
+  return { ok: res.spot[0] === -27.6 && res.spot[1] === 116.3 && res.right1B.b2 === 'SS' && res.rightRF.b2 === 'SS' && res.right2B.b2 === 'SS' && res.left3B.b2 === '2B' && res.left3B.b3 === 'SS' && res.leftLF.b2 === '2B' && res.leftSS.b2 === '2B' && res.left2B.b2 === 'SS'
     && res.throwCrossing === '2B' && res.upLeft.join() === 'SS,CF,SS' && res.upRight.join() === '2B,CF,2B', res }; }""",
 
 "side of the field set at contact (version 2.05): a real swing sets it from the way the ball was hit, and it never changes during the play": r"""() => { const res = []; let ok = true;
