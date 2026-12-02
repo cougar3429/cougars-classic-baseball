@@ -6,7 +6,7 @@ window.T = {
   press(dir) { const h = this.C.human; h.dir = dir || null; h.vx = dir === 'l' ? -1 : dir === 'r' ? 1 : 0; h.vy = dir === 'u' ? 1 : dir === 'd' ? -1 : 0; h.btn = true; this.C.tick(); this.release(); },
   hold(dir) { const h = this.C.human; h.dir = dir; h.vx = dir === 'l' ? -1 : dir === 'r' ? 1 : 0; h.vy = dir === 'u' ? 1 : dir === 'd' ? -1 : 0; },
   release() { const h = this.C.human; h.dir = null; h.vx = 0; h.vy = 0; h.btn = false; },
-  put(bases) { const S = this.C.S; S.runners = []; bases.forEach(b => this.C.newRunner(b)); },
+  put(bases) { const S = this.C.S; S.runners = []; bases.forEach(b => this.C.newRunner(b)); if (this.I.holdSpot && !S.ball && !S.bb) ['1B', '2B', '3B'].forEach(id => { const h = this.I.holdSpot(id); S.F[id].x = h[0]; S.F[id].y = h[1]; }); }, /* basemen hold the bags that now have runners, as at the start of a pitch (version 2.11) */
   rs() { return this.C.S.runners.filter(r => !r.out && !r.scored).map(r => r.to == null ? '' + r.at : r.at + '>' + r.to + '@' + r.p.toFixed(2)).join(','); },
   /* a ground ball off the bat at this angle (0 = up the middle, + = toward third) and exit speed, set up exactly as contact does */
   hit(ang, ev) { const S = this.C.S, rad = ang * Math.PI / 180;

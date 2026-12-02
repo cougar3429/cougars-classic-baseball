@@ -99,7 +99,7 @@ CHECKS = {
   T.start(false); let S = T.C.S; T.put([1, 2, 3]); T.hit(0, 1.0); T.until(() => S.holder, 400); S.ctl = S.holder; T.press('d'); let at = null;
   for (let i = 0; i < 300; i++) { const had = !!S.thr; T.C.tick(); if (had && !S.thr && !at) at = [+S.F.C.x.toFixed(2), +S.F.C.y.toFixed(2)]; if (S.phase !== 'batted') break; }
   const third = S.runners.find(r => r.fb === 4); res.forced = { catcherAt: at, out: third && third.out, how: third && third.how };
-  T.start(false); S = T.C.S; T.put([3]); T.hit(-20, 2.0); const r3 = S.runners.find(r => r.at === 3); r3.to = 4; r3.p = 0; T.until(() => Math.abs(S.F.C.y - 2.3) < 0.05 || !r3.to || r3.scored || r3.out, 300); res.runnerComing = [+S.F.C.x.toFixed(2), +S.F.C.y.toFixed(2)];
+  T.start(false); S = T.C.S; T.put([3]); T.hit(-20, 2.0); const r3 = S.runners.find(r => r.at === 3); r3.to = 4; r3.p = 0; T.until(() => Math.abs(S.F.C.y - 2.3) < 0.05 || r3.scored || r3.out, 300); res.runnerComing = [+S.F.C.x.toFixed(2), +S.F.C.y.toFixed(2)];
   T.start(false); S = T.C.S; T.put([1, 2, 3]); T.hit(0, 1.0); T.run(15); T.press('d'); res.switchTo = S.ctl;
   const onPlate = p => p && Math.abs(p[0]) < 0.05 && Math.abs(p[1] - 2.3) < 0.05 && Math.hypot(p[0], p[1] + 1) < 3.5;
   return { ok: onPlate(res.forced.catcherAt) && res.forced.out && onPlate(res.runnerComing) && res.switchTo === 'C', res }; }""",
@@ -394,9 +394,10 @@ CHECKS = {
     else if (!inR('contact')) res.bad.push(['contact', +f.toFixed(3), +pf.toFixed(2)]); }
   res.bad = res.bad.slice(0, 6); return { ok: res.n > 100 && res.bad.length === 0 && res.mis > 0 && res.mis / res.pow < 0.35, res }; }""",
 
-'pickoff cover (version 1.13): the quickest pickoff to any base is caught on the bag, runner on that base or not (with someone on), from anywhere on the rubber': r"""() => {
+'pickoff cover (versions 1.13, 2.11): the quickest pickoff to a base with a runner on it is caught on the bag, from anywhere on the rubber (since 2.11 an empty bag is not held)': r"""() => {
   const BAG = { 1: [60.2, 63.6], 2: [0, 127.3], 3: [-60.2, 63.6] }, ID = { 1: '1B', 2: '2B', 3: '3B' }, DIR = { 1: 'r', 2: 'u', 3: 'l' }, bad = []; let n = 0;
   for (const base of [1, 2, 3]) for (const bases of [[1], [2], [3], [1, 2, 3]]) for (const off of [-6, 0, 6]) { /* bases empty: no pickoff since version 1.44 */
+    if (!bases.includes(base)) continue; /* version 2.11: only a bag with a runner is held */
     T.start(false); const S = T.C.S; T.until(() => S.phase === 'ready', 600); T.put(bases); T.I.takeLeads(); S.pOff = off; S.F.P.x = off; T.run(120);
     const bag = BAG[base], id = ID[base]; T.press(null); T.press(DIR[base]); let got = null, thrown = false; n++;
     for (let k = 0; k < 300; k++) { T.C.tick(); if (S.thr) thrown = true; if (!thrown) continue;
@@ -404,7 +405,7 @@ CHECKS = {
       if (!S.thr && !S.holder && S.bb && S.bb.v > 0) { got = 'rolled'; break; } }
     if (!(typeof got === 'number' && got <= 1.5)) bad.push([base, bases, off, got]);
   }
-  return { ok: !bad.length, cases: n, bad }; }""",
+  return { ok: !bad.length && n === 18, cases: n, bad }; }""",
 
 "run scores sound (version 1.65): the ta-da plays right as he crosses, unless a force out could still make the third out; then it waits until the run is safe, or never plays if it is wiped; none on a home run": r"""() => {
   const tadas = () => (window.__ccb.sfxCount || {}).tada || 0, res = {};
@@ -444,18 +445,18 @@ CHECKS = {
   T.run(2); T.press(null); const y1 = S.yell && S.yell.t; T.run(5); T.press(null); const y2 = S.yell && S.yell.t; T.run(35); T.press(null); const y3 = S.yell && S.yell.t;
   return { ok: !!y1 && y2 === y1 && y3 > y1 && S.yell.k >= 0 && S.yell.k <= 2 && S.hr.end - S.hr.t0 >= 300, y1, y2, y3, k: S.yell.k, len: S.hr.end - S.hr.t0 }; }""",
 
-'bobble (versions 1.05, 1.34, 1.57, 2.00): about 30% of grounders still over 80% speed at a fielder pop loose (60% for the pitcher) 4 to 7 feet (2.07), BOBBLE shows and he turns red; slower ones 20% or less': r"""() => {
+'bobble (versions 1.05, 1.34, 1.57, 2.00): about 30% of grounders still over 80% speed at a fielder pop loose (60% for the pitcher) at 80% of the ball speed and stop 6 to 10 feet away (2.11), BOBBLE shows and he turns red; slower ones 20% or less': r"""() => {
   const g = { P: [0, 0], other: [0, 0], soft: [0, 0] }; let minRoll = 99, maxRoll = 0, called = false;
   for (let i = 0; i < 600; i++) {
     T.start(false); const S = T.C.S; S.seed = 1000 + i; const kind = ['P', 'other', 'soft'][i % 3]; T.hit(0, kind === 'soft' ? 2.2 : 4); if (kind === 'other') { S.F.P.x = 40; S.F['2B'].x = 0; S.F['2B'].y = 55; } /* the second baseman stands where the pitcher would be */
     for (let k = 0; k < 120 && !S.holder && !S.bob; k++) T.C.tick();
     const who = S.bob ? S.bob.id : S.holder; if (kind === 'P' && who !== 'P') continue; if (kind === 'other' && (!who || who === 'P')) continue;
-    if (S.bob && kind !== 'soft') { const x0 = S.bb.x, y0 = S.bb.y; called = called || T.toast().includes('BOBBLE'); for (let k = 0; k < 60 && S.bb.v > 0; k++) { S.bb.v = S.bb.v * 0.997 - 0.004; if (S.bb.v < 0) S.bb.v = 0; S.bb.x += S.bb.ux * S.bb.v; S.bb.y += S.bb.uy * S.bb.v; }
+    if (S.bob && kind !== 'soft') { const x0 = S.bb.x, y0 = S.bb.y; called = called || T.toast().includes('BOBBLE'); const v0 = S.bb.v; for (let k = 0; k < 60 && S.bb.v > 0; k++) { S.bb.v = S.bb.bobA ? S.bb.v - S.bb.bobA : S.bb.v * 0.997 - 0.004; if (S.bb.v < 0) S.bb.v = 0; S.bb.x += S.bb.ux * S.bb.v; S.bb.y += S.bb.uy * S.bb.v; }
       const d = Math.hypot(S.bb.x - x0, S.bb.y - y0); minRoll = Math.min(minRoll, d); maxRoll = Math.max(maxRoll, d); }
     g[kind][0]++; if (S.bob) g[kind][1]++;
   }
   const r = k => g[k][1] / g[k][0], rate = { P: r('P').toFixed(3), other: r('other').toFixed(3), soft: r('soft').toFixed(3) };
-  return { ok: g.P[0] > 100 && g.other[0] > 60 && r('P') > 0.5 && r('P') < 0.7 && r('other') > 0.18 && r('other') < 0.42 && r('soft') <= 0.2 && maxRoll < 7.05 && minRoll > 3.95 && maxRoll > 6.5 && minRoll < 4.5 && called, g, rate, roll: [minRoll.toFixed(2), maxRoll.toFixed(2)], called }; }""",
+  return { ok: g.P[0] > 100 && g.other[0] > 60 && r('P') > 0.5 && r('P') < 0.7 && r('other') > 0.18 && r('other') < 0.42 && r('soft') <= 0.2 && maxRoll < 10.1 && minRoll > 5.9 && maxRoll > 9 && minRoll < 7 && called, g, rate, roll: [minRoll.toFixed(2), maxRoll.toFixed(2)], called }; }""",
 
 'chasers (version 2.00): the backup outfielder is the one on the ball\'s side from the start; an infielder past the infield keeps going while he can still reach it; when he can\'t, the backup takes it': r"""() => {
   const I = window.__ccbi, plays = []; let ok = true;
@@ -623,7 +624,7 @@ CHECKS = {
 "second base on a steal (version 1.86): whoever covers second takes the throw on the front edge of the bag, 3 ft toward home, and stays there": r"""() => { const res = {};
   for (const human of [true, false]) { T.start(!human); const S = T.C.S; T.put([1]); T.run(60); const r = S.runners.find(x => !x.bat); r.lead = false; r.go = false; r.at = 1; r.to = 2; r.p = 0.15;
     S.phase = 'batted'; S.live = { kind: 'steal', still: 0 }; S.bb = T.I.mkBall(0, -21); T.I.giveBall('C'); S.ctl = 'C'; S.playT = 0; if (human) T.press('u');
-    let at = null; for (let i = 0; i < 300; i++) { T.C.tick(); if (S.holder === '2B' && !at) { at = [S.F['2B'].x, S.F['2B'].y]; T.run(20); at.push(S.F['2B'].y); break; } }
+    let at = null; for (let i = 0; i < 300; i++) { T.C.tick(); if ((S.holder === '2B' || S.holder === 'SS') && !at) { const h = S.holder; at = [S.F[h].x, S.F[h].y]; T.run(20); at.push(S.F[h].y); break; } /* the second baseman or the shortstop, whoever covers (version 2.11) */ }
     res[human ? 'you' : 'cpu'] = at && at.map(v => +v.toFixed(1)); }
   return { ok: ['you', 'cpu'].every(k => res[k] && Math.abs(res[k][0]) < 0.6 && Math.abs(res[k][1] - 124.3) < 0.6 && Math.abs(res[k][2] - 124.3) < 0.6), res }; }""",
 
@@ -705,7 +706,7 @@ CHECKS = {
   for (const human of [false, true]) for (const ang of [10, 20, 30, 38]) for (const v of [0.5, 0.7, 0.9]) { T.start(!human); const S = T.C.S; T.put([1, 2]); T.hit(ang, v); S.bb.bunt = true; let chased = false;
     for (let i = 0; i < 200 && S.phase === 'batted' && !S.holder; i++) { T.C.tick(); if (S.cpuChase === '3B') chased = true; }
     const f = S.F['3B']; res.push({ human, ang, v, chased, fromBag: +Math.hypot(f.x + 63.6, f.y - 63.6).toFixed(1) }); }
-  return { ok: res.every(r => !r.chased && r.fromBag < 8), bad: res.filter(r => r.chased || r.fromBag >= 8) }; }""",
+  return { ok: res.every(r => !r.chased && r.fromBag < 12), bad: res.filter(r => r.chased || r.fromBag >= 12) }; } /* since 2.11 he starts at his normal spot with nobody on third, farther from the bag */""",
 
 "organ after home runs (versions 1.97, 2.02): the home team's always gets it after the fanfare, once; the visitors' gets none, not even the at-bat chance": r"""() => { const c = () => (window.__ccb.sfxCount || {}).organ || 0; let ok = true; const res = [];
   for (let k = 0; k < 8; k++) { T.start(true); const S = T.C.S; const home = k % 2 === 1; if (home) S.half = 1; T.put(k % 4 > 1 ? [1, 2, 3] : []); S.runners.forEach(r => { r.lead = false; r.to = null; });
@@ -764,6 +765,12 @@ CHECKS = {
   $('qstats').click(); res.open = !$('statsc').hidden && $('quit').hidden; res.rows = [...$('sb2').querySelectorAll('tr')].map(tr => [...tr.children].map(c => c.textContent).join(' '));
   $('statsdone').click(); res.back = $('statsc').hidden && !$('quit').hidden && S.paused; $('qno').click(); $('menu').hidden = true;
   return { ok: res.order === 'QUIT TO MENU,STATS,RESUME' && res.white === 'rgb(255, 255, 255)' && res.open && res.rows[0] === 'YOU 3 5 1 2 1' && res.rows[1] === 'CPU 1 2 0 0 0' && res.back, res }; }""",
+
+"holding bags (version 2.11): a baseman holds his bag only with a runner on it; with nobody there he plays his normal spot; with a runner on first the second baseman shades to 21 ft from second": r"""() => { const I = window.__ccbi, res = {}, d2 = f => +Math.hypot(f[0], f[1] - 127.3).toFixed(1);
+  T.start(true); let S = T.C.S; T.put([]); res.empty = ['1B', '2B', '3B'].map(id => I.holdSpot(id).map(v => +v.toFixed(1)).join());
+  T.put([1]); res.first2B = d2(I.holdSpot('2B')); res.first1B = I.holdSpot('1B').map(v => +v.toFixed(1)).join(); res.first3B = I.holdSpot('3B').map(v => +v.toFixed(1)).join();
+  T.put([2]); res.second2B = d2(I.holdSpot('2B'));
+  return { ok: res.empty.join('|') === '50,86|29.6,116.3|-50,86' && res.first2B === 21 && res.first1B !== '50,86' && res.first3B === '-50,86' && res.second2B <= 21.5, res }; }""",
 
 "hit speed (version 2.04): every hit 10% faster, the top speed with it (3.96, was 3.6); bunts too": r"""() => { const res = { bunts: [] };
   for (let i = 0; i < 60; i++) { T.start(true); const S = T.C.S; S.seed = 9000 + i; S.cpuP = null; T.until(() => S.phase === 'pitch' && S.ball.fy <= 12, 900); if (S.phase !== 'pitch') continue; T.press('d');
