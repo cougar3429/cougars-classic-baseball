@@ -795,6 +795,13 @@ CHECKS = {
     res[outs + ' outs'] = { atCross, batterOnFirstTick: batAt, scoreUpTick: upAt, stillBatted: upAt != null }; }
   return { ok: res['0 outs'].atCross === 1 && res['2 outs'].atCross === 0 && res['2 outs'].scoreUpTick != null && res['2 outs'].scoreUpTick >= res['2 outs'].batterOnFirstTick, res }; }""",
 
+"bobble freeze (version 2.15): the fielder who bobbles it can't move for 0.25 s (15 ticks), then goes after the ball": r"""() => { const res = []; let tries = 0;
+ while (res.length < 6 && tries < 400) { tries++; T.start(true); const S = T.C.S; S.seed = 3000 + tries; T.hit(0, 3.6); let tb = null, id = null, p0 = null, still = 0, moved = null, tp = null;
+   for (let i = 0; i < 200 && S.phase === 'batted'; i++) { T.C.tick(); if (S.bob && tb == null) { tb = S.t; id = S.bob.id; p0 = [S.F[id].x, S.F[id].y]; continue; }
+     if (tb != null) { const d = Math.hypot(S.F[id].x - p0[0], S.F[id].y - p0[1]); if (d < 1e-6 && moved == null) still = S.t - tb; else if (moved == null) moved = S.t - tb; if (S.holder && tp == null) { tp = S.t - tb; break; } } }
+   if (tb != null) res.push({ id, stillTicks: still, movedAt: moved, pickedAt: tp }); }
+ return { ok: res.length >= 4 && res.every(r => r.movedAt >= 15 && r.movedAt <= 17 && r.pickedAt >= 18), res }; }""",
+
 "hit speed (version 2.04): every hit 10% faster, the top speed with it (3.96, was 3.6); bunts too": r"""() => { const res = { bunts: [] };
   for (let i = 0; i < 60; i++) { T.start(true); const S = T.C.S; S.seed = 9000 + i; S.cpuP = null; T.until(() => S.phase === 'pitch' && S.ball.fy <= 12, 900); if (S.phase !== 'pitch') continue; T.press('d');
     for (let k = 0; k < 60 && !S.bb; k++) T.C.tick(); if (S.bb && S.bb.bunt) res.bunts.push(+S.bb.ev.toFixed(3)); }
