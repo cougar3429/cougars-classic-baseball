@@ -440,7 +440,7 @@ CHECKS = {
 
 'home run celebration (version 1.04): the hitting team portrait grows, flashes and has confetti; taps yell, at most one per half second': r"""() => {
   T.start(true); const S = T.C.S, el = id => document.getElementById(id);
-  S.phase = 'batted'; S.live = { kind: 'hit', still: 0 }; S.bb = T.I.mkBall(0, 200); S.bb.wall = false; S.bb.v = 4; T.I.batterToFirst(false); T.I.wallHit(200);
+  S.phase = 'batted'; S.live = { kind: 'hit', still: 0 }; S.bb = T.I.mkBall(0, 200); S.bb.wall = false; S.bb.v = 4; T.I.batterToFirst(false); T.lowRoll(); T.I.wallHit(200); /* a sure home run (the roll was left to chance) */
   if (!S.hr || S.hr.side !== 'you') return { ok: false, why: 'no celebration', hr: S.hr };
   T.run(2); T.press(null); const y1 = S.yell && S.yell.t; T.run(5); T.press(null); const y2 = S.yell && S.yell.t; T.run(35); T.press(null); const y3 = S.yell && S.yell.t;
   return { ok: !!y1 && y2 === y1 && y3 > y1 && S.yell.k >= 0 && S.yell.k <= 2 && S.hr.end - S.hr.t0 >= 300, y1, y2, y3, k: S.yell.k, len: S.hr.end - S.hr.t0 }; }""",
@@ -554,10 +554,10 @@ CHECKS = {
   const ok = [res.left, res.right].every(r => !r.foul && r.wall && !r.hr && r.live && r.ch === 0 && r.fg > 0.9) && res.line.ch > 90; /* on the chalk: still a home run chance (92.5% since version 1.80, so not certain) */
   return { ok, res }; }""",
 
-"infielder and pitcher throws home 80 ft/s, double play pivot 80 ft/s (version 1.78); other infield throws stay 72, outfielders and catcher unchanged": r"""() => { T.start(true); const S = T.C.S; const f = (id, b) => Math.round(T.I.armFor(id, b) * 60 * 10) / 10;
+"infielder and pitcher throws home 85 ft/s (version 2.14; 80 in 1.78), double play pivot 80 ft/s (version 1.78); other infield throws stay 72, outfielders and catcher unchanged": r"""() => { T.start(true); const S = T.C.S; const f = (id, b) => Math.round(T.I.armFor(id, b) * 60 * 10) / 10;
   const home = ['P', '1B', '2B', '3B'].map(id => f(id, 4)), first = ['P', '2B', '3B'].map(id => f(id, 1));
   S.pivot = true; S.holder = '2B'; const pv = f('2B', 1); S.pivot = false; S.holder = null; const res = { home, first, cf: f('CF', 4), c2: f('C', 2), pivot: pv };
-  return { ok: home.every(v => v === 80) && first.every(v => v === 72) && res.cf === 90 && res.c2 === 68.4 && res.pivot === 80, res }; }""",
+  return { ok: home.every(v => v === 85) && first.every(v => v === 72) && res.cf === 90 && res.c2 === 68.4 && res.pivot === 80, res }; }""",
 
 "murmur stops when the game is in the background and comes back on return (version 1.78)": r"""() => { T.start(true); const S = T.C.S; T.run(5); const res = {};
   let hid = false; Object.defineProperty(document, 'hidden', { configurable: true, get: () => hid });
@@ -786,6 +786,14 @@ CHECKS = {
     T.press('u'); let threw = false; for (let i = 0; i < 120; i++) { T.C.tick(); if (S.thr || S.holder !== '1B') threw = true; }
     res[hit ? 'afterHit' : 'afterOut'] = { threw, sound: S.fan.you ? S.fan.you.k : null }; }
   return { ok: res.afterHit.threw && !res.afterHit.sound && !res.afterOut.threw && !!res.afterOut.sound, res }; }""",
+
+"runs go up when they are safe (version 2.14): a run goes on the scoreboard during the play once no force out can make the third out; with two outs and the batter still running to first it waits until he is safe there": r"""() => { const res = {};
+  for (const outs of [0, 2]) { T.start(true); const S = T.C.S; T.put([3]); S.outs = outs; S.runners.forEach(r => { r.lead = false; r.to = null; }); T.I.snapRunners();
+    S.phase = 'batted'; S.live = { kind: 'hit', still: 0 }; S.bb = T.I.mkBall(0, 300); S.bb.v = 0; T.I.batterToFirst(false); ['1B', '2B', 'SS', '3B', 'P', 'C', 'LF', 'CF', 'RF'].forEach(id => { S.F[id].x = 0; S.F[id].y = 280; });
+    const r3 = S.runners.find(r => r.at === 3), b = S.batR; r3.to = 4; r3.p = 0.9; const s0 = S.score.you; let atCross = null, batAt = null, upAt = null;
+    for (let i = 0; i < 400 && S.phase === 'batted'; i++) { T.C.tick(); if (r3.scored && atCross == null) atCross = S.score.you - s0; if (b.at >= 1 && batAt == null) batAt = i; if (S.score.you > s0 && upAt == null) upAt = i; }
+    res[outs + ' outs'] = { atCross, batterOnFirstTick: batAt, scoreUpTick: upAt, stillBatted: upAt != null }; }
+  return { ok: res['0 outs'].atCross === 1 && res['2 outs'].atCross === 0 && res['2 outs'].scoreUpTick != null && res['2 outs'].scoreUpTick >= res['2 outs'].batterOnFirstTick, res }; }""",
 
 "hit speed (version 2.04): every hit 10% faster, the top speed with it (3.96, was 3.6); bunts too": r"""() => { const res = { bunts: [] };
   for (let i = 0; i < 60; i++) { T.start(true); const S = T.C.S; S.seed = 9000 + i; S.cpuP = null; T.until(() => S.phase === 'pitch' && S.ball.fy <= 12, 900); if (S.phase !== 'pitch') continue; T.press('d');
