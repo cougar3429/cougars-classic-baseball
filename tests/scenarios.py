@@ -500,7 +500,7 @@ CHECKS = {
 
 'grand slam: 4 runs and the GRAND SLAM call': r"""() => { T.start(true); const S = T.C.S; T.put([1, 2, 3]); S.runners.forEach(r => { r.lead = false; r.to = null; });
   S.phase = 'batted'; S.live = { kind: 'hit', still: 0 }; S.bb = T.I.mkBall(0, 200); S.bb.wall = false; S.bb.v = 4; S.spd = { ev: 4, wall: null }; T.I.batterToFirst(false);
-  const before = S.score.you; T.lowRoll(); T.I.wallHit(200); const toast = T.toast(); return { ok: S.score.you === before + 4 && toast.startsWith('GRAND SLAM'), toast, runs: S.score.you - before }; }""",
+  const before = S.score.you; T.lowRoll(); T.I.wallHit(200); const toast = T.toast(); T.until(() => S.phase !== 'result', 900); /* the runs go up as they cross (version 2.12) */ return { ok: S.score.you === before + 4 && toast.startsWith('GRAND SLAM'), toast, runs: S.score.you - before }; }""",
 
 'grand slam when the runner from third already crossed (version 1.73): stealing home on the pitch, then the ball goes out: still a grand slam, 4 runs; a walk-off too in the last inning': r"""() => { const res = {};
   const setup = (bf, last) => { T.start(bf); const S = T.C.S; if (last) { S.half = 5; S.score = { you: 1, cpu: 4 }; } T.put([1, 2, 3]); S.runners.forEach(r => { r.lead = false; r.to = null; }); T.I.snapRunners();
@@ -508,8 +508,8 @@ CHECKS = {
     const r3 = S.runners.find(r => r.at === 3); r3.to = 4; r3.p = 0.97; T.until(() => r3.scored, 60); return S; };
   let S = setup(true, false); const b0 = S.score.you, pend = S.playRuns; S.bb.x = 0; S.bb.y = 200; T.lowRoll(); T.I.wallHit(200); res.mid = { pend, toast: T.toast(), now: S.score.you - b0 };
   T.until(() => S.phase !== 'result', 400); T.run(5); res.mid.total = S.score.you - b0;
-  S = setup(false, true); const pend2 = S.playRuns; S.bb.x = 0; S.bb.y = 200; T.lowRoll(); T.I.wallHit(200); res.last = { pend: pend2, toast: T.toast(), wo: !!S.wo, score: S.score.you };
-  return { ok: res.mid.pend === 1 && res.mid.toast.startsWith('GRAND SLAM') && res.mid.total === 4 && res.last.pend === 1 && res.last.toast.startsWith('GRAND SLAM') && /Walk-off/.test(res.last.toast) && res.last.wo && res.last.score === 5, res }; }""",
+  S = setup(false, true); const pend2 = S.playRuns; S.bb.x = 0; S.bb.y = 200; T.lowRoll(); T.I.wallHit(200); res.last = { pend: pend2, toast: T.toast(), wo: !!S.wo, atWall: S.score.you }; T.until(() => S.phase !== 'result' || S.over, 900); res.last.score = S.score.you; /* the runs go up as they cross (version 2.12) */
+  return { ok: res.mid.pend === 1 && res.mid.toast.startsWith('GRAND SLAM') && res.mid.total === 4 && res.last.pend === 1 && res.last.toast.startsWith('GRAND SLAM') && /Walk-off/.test(res.last.toast) && res.last.wo && res.last.atWall === 2 && res.last.score === 5, res }; }""",
 
 "computer pickoff (version 1.74): he throws as he steps off; a runner who wasn't told to steal is never out diving back; a runner told to steal: the throw goes to the base he left and that baseman throws on to the base he's headed for": r"""() => { const res = {};
   const go = (bases, steal) => { T.start(true); const S = T.C.S; T.until(() => S.phase === 'ready', 600); T.put(bases); T.I.takeLeads(); S.runners.forEach(r => { r.go = false; });
@@ -771,6 +771,14 @@ CHECKS = {
   T.put([1]); res.first2B = d2(I.holdSpot('2B')); res.first1B = I.holdSpot('1B').map(v => +v.toFixed(1)).join(); res.first3B = I.holdSpot('3B').map(v => +v.toFixed(1)).join();
   T.put([2]); res.second2B = d2(I.holdSpot('2B'));
   return { ok: res.empty.join('|') === '50,86|29.6,116.3|-50,86' && res.first2B === 21 && res.first1B !== '50,86' && res.first3B === '-50,86' && res.second2B <= 21.5, res }; }""",
+
+"home run runs go up one at a time (version 2.12): when the ball leaves the park only runners who already crossed count; each trotting runner's run is added as he touches home, the batter's last": r"""() => { const res = [];
+  for (const bases of [[], [1, 2, 3]]) { T.start(true); const S = T.C.S; T.put(bases); S.runners.forEach(r => { r.lead = false; r.to = null; });
+    S.phase = 'batted'; S.live = { kind: 'hit', still: 0 }; S.bb = T.I.mkBall(0, 200); S.bb.wall = false; S.bb.v = 4; S.spd = { ev: 4, wall: null }; T.I.batterToFirst(false);
+    const side = S.vis, s0 = S.score[side]; T.lowRoll(); T.I.wallHit(200); const atWall = S.score[side] - s0; const steps = [];
+    let last = atWall; for (let i = 0; i < 900 && S.phase !== 'ready'; i++) { T.C.tick(); const now = S.score[side] - s0; if (now !== last) { steps.push(now - last); last = now; } }
+    res.push({ bases: bases.length, atWall, steps, total: S.score[side] - s0 }); }
+  return { ok: res[0].atWall === 0 && res[0].steps.join() === '1' && res[0].total === 1 && res[1].atWall === 0 && res[1].steps.join() === '1,1,1,1' && res[1].total === 4, res }; }""",
 
 "hit speed (version 2.04): every hit 10% faster, the top speed with it (3.96, was 3.6); bunts too": r"""() => { const res = { bunts: [] };
   for (let i = 0; i < 60; i++) { T.start(true); const S = T.C.S; S.seed = 9000 + i; S.cpuP = null; T.until(() => S.phase === 'pitch' && S.ball.fy <= 12, 900); if (S.phase !== 'pitch') continue; T.press('d');
