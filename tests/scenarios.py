@@ -780,6 +780,13 @@ CHECKS = {
     res.push({ bases: bases.length, atWall, steps, total: S.score[side] - s0 }); }
   return { ok: res[0].atWall === 0 && res[0].steps.join() === '1' && res[0].total === 1 && res[1].atWall === 0 && res[1].steps.join() === '1,1,1,1' && res[1].total === 4, res }; }""",
 
+"no horn or boo after a base hit (version 2.13): with the call showing after a hit, the fielder's button throws as usual and plays nothing; after an out it still cheers": r"""() => { const res = {};
+  for (const hit of [true, false]) { T.start(false); const S = T.C.S; T.put([]); T.hit(-20, 1.2); T.C.tick(); S.bb.v = 0; T.I.giveBall('1B'); S.ctl = '1B';
+    S.phase = 'result'; S.rt = 200; S.after = 'ab'; S.freePlay = true; S.goodSide = 'cpu'; S.hitCall = hit; S.hr = null; S.fan = {};
+    T.press('u'); let threw = false; for (let i = 0; i < 120; i++) { T.C.tick(); if (S.thr || S.holder !== '1B') threw = true; }
+    res[hit ? 'afterHit' : 'afterOut'] = { threw, sound: S.fan.you ? S.fan.you.k : null }; }
+  return { ok: res.afterHit.threw && !res.afterHit.sound && !res.afterOut.threw && !!res.afterOut.sound, res }; }""",
+
 "hit speed (version 2.04): every hit 10% faster, the top speed with it (3.96, was 3.6); bunts too": r"""() => { const res = { bunts: [] };
   for (let i = 0; i < 60; i++) { T.start(true); const S = T.C.S; S.seed = 9000 + i; S.cpuP = null; T.until(() => S.phase === 'pitch' && S.ball.fy <= 12, 900); if (S.phase !== 'pitch') continue; T.press('d');
     for (let k = 0; k < 60 && !S.bb; k++) T.C.tick(); if (S.bb && S.bb.bunt) res.bunts.push(+S.bb.ev.toFixed(3)); }
