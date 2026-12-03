@@ -364,8 +364,8 @@ CHECKS = {
   const big = ['pl', 'pr'].every(id => document.getElementById(id).classList.contains('big'));
   const res = { ok: big && hit('menu') && hit('mute'), big, menu: hit('menu'), mute: hit('mute') }; ttl.hidden = was; return res; }""",
 
-'foul line (versions 1.14, 2.08): a grounder rolling along the line past first or third is fair while its center on the ground is on the chalk (0.9 units of |x| - y); off it is foul': r"""() => { const res = [];
-  for (const side of [1, -1]) for (const [d, want] of [[0, 'fair'], [0.8, 'fair'], [1.1, 'foul'], [2.5, 'foul'], [7, 'foul']]) {
+'foul line (versions 1.14, 2.08, 2.16): a grounder rolling along the line past first or third is fair while the ball as drawn (3 px up from its ground spot) has its center on the chalk (2.83 units of |x| - y); off it is foul': r"""() => { const res = [];
+  for (const side of [1, -1]) for (const [d, want] of [[0, 'fair'], [2.7, 'fair'], [3.0, 'foul'], [4.5, 'foul'], [7, 'foul']]) {
     T.start(false); const S = T.C.S; S.phase = 'batted'; S.live = { kind: 'hit', still: 0 }; S.sw = null;
     S.bb = { bunt: false, x: side * (20 + d), y: 20, ux: side * 0.70711, uy: 0.70711, v: 1.4, ev: 1.4, dist: 0, h: 0, hPeak: 0, foul: false, wall: false, t: 40, gone: false, touched: false };
     T.I.batterToFirst(false); ['1B', '3B', 'P', 'C', 'RF', 'LF', '2B', 'SS', 'CF'].forEach(id => { S.F[id].x = 0; S.F[id].y = 200; });
@@ -550,8 +550,8 @@ CHECKS = {
   const go = ang => { T.start(true); const S = T.C.S; T.put([]); T.hit(ang, 3.6); S.bb.pw = true; S.spd = { ev: 3.6, wall: null }; let n = 0;
     while (S.phase === 'batted' && !S.bb.wall && !S.bb.gone && n < 400) { T.C.tick(); n++; }
     return { foul: S.bb.foul, wall: S.bb.wall, hr: !!S.hr, live: !!S.live, fg: +(Math.abs(S.bb.x) - S.bb.y).toFixed(1), ch: S.spd && S.spd.wall && S.spd.wall.ch }; };
-  res.left = go(45.5); res.right = go(-45.5); res.line = go(45); /* half a degree foul: on the chalk past the bag, foul ground by the wall (version 2.08; was 47 and 46 with the old wide line) */
-  const ok = [res.left, res.right].every(r => !r.foul && r.wall && !r.hr && r.live && r.ch === 0 && r.fg > 0.9) && res.line.ch > 90; /* on the chalk: still a home run chance (92.5% since version 1.80, so not certain) */
+  res.left = go(46.3); res.right = go(-46.3); res.line = go(45); /* 1.3 degrees foul: on the chalk (as drawn) past the bag, foul ground by the wall (version 2.16) */
+  const ok = [res.left, res.right].every(r => !r.foul && r.wall && !r.hr && r.live && r.ch === 0 && r.fg > 2.84) && res.line.ch > 90; /* on the chalk: still a home run chance (92.5% since version 1.80, so not certain) */
   return { ok, res }; }""",
 
 "infielder and pitcher throws home 85 ft/s (version 2.14; 80 in 1.78), double play pivot 80 ft/s (version 1.78); other infield throws stay 72, outfielders and catcher unchanged": r"""() => { T.start(true); const S = T.C.S; const f = (id, b) => Math.round(T.I.armFor(id, b) * 60 * 10) / 10;
