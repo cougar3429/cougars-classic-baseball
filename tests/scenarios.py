@@ -802,6 +802,17 @@ CHECKS = {
    if (tb != null) res.push({ id, stillTicks: still, movedAt: moved, pickedAt: tp }); }
  return { ok: res.length >= 4 && res.every(r => r.movedAt >= 15 && r.movedAt <= 17 && r.pickedAt >= 18), res }; }""",
 
+"no foul call before the bag (version 2.17): a ball off the line near home is not called until it passes first or third in foul ground, stops in foul ground, or is touched there; one that starts off the line but crosses the bag is fair": r"""() => { const res = {};
+  const roll = (x0, y0, tx, ty, v) => { T.start(false); const S = T.C.S; S.phase = 'batted'; S.live = { kind: 'hit', still: 0 }; S.sw = null; const dx = tx - x0, dy = ty - y0, l = Math.hypot(dx, dy);
+    S.bb = { bunt: false, x: x0, y: y0, ux: dx / l, uy: dy / l, v, ev: v, dist: 0, h: 0, hPeak: 0, foul: false, wall: false, t: 40, gone: false, touched: false };
+    T.I.batterToFirst(false); ['1B', '3B', 'P', 'C', 'RF', 'LF', '2B', 'SS', 'CF'].forEach(id => { S.F[id].x = -100; S.F[id].y = 250; });
+    let calledAt = null; for (let i = 0; i < 400 && S.phase === 'batted' && !S.bb.foul && !S.bb.fairLocked; i++) T.C.tick(); if (S.bb.foul) calledAt = +Math.hypot(S.bb.x, S.bb.y).toFixed(0);
+    return { call: S.bb.foul ? 'foul' : S.bb.fairLocked ? 'fair' : '?', calledAt }; };
+  res.offStartOverBag = roll(6, 1, 60.6, 61.2, 3.5);       /* starts off the line by home, crosses the bag: fair */
+  res.clearlyFoul = roll(3, 1, 120, 60, 3.0);              /* heads into foul ground: called only once past the bag (90 ft) */
+  res.slowFoulStops = roll(3, 1, 30, 10, 0.5);             /* dribbler that stops in foul ground: foul where it stops */
+  return { ok: res.offStartOverBag.call === 'fair' && res.clearlyFoul.call === 'foul' && res.clearlyFoul.calledAt >= 90 && res.slowFoulStops.call === 'foul' && res.slowFoulStops.calledAt < 90, res }; }""",
+
 "hit speed (version 2.04): every hit 10% faster, the top speed with it (3.96, was 3.6); bunts too": r"""() => { const res = { bunts: [] };
   for (let i = 0; i < 60; i++) { T.start(true); const S = T.C.S; S.seed = 9000 + i; S.cpuP = null; T.until(() => S.phase === 'pitch' && S.ball.fy <= 12, 900); if (S.phase !== 'pitch') continue; T.press('d');
     for (let k = 0; k < 60 && !S.bb; k++) T.C.tick(); if (S.bb && S.bb.bunt) res.bunts.push(+S.bb.ev.toFixed(3)); }
