@@ -445,7 +445,7 @@ CHECKS = {
   T.run(2); T.press(null); const y1 = S.yell && S.yell.t; T.run(5); T.press(null); const y2 = S.yell && S.yell.t; T.run(35); T.press(null); const y3 = S.yell && S.yell.t;
   return { ok: !!y1 && y2 === y1 && y3 > y1 && S.yell.k >= 0 && S.yell.k <= 2 && S.hr.end - S.hr.t0 >= 300, y1, y2, y3, k: S.yell.k, len: S.hr.end - S.hr.t0 }; }""",
 
-'bobble (versions 1.05, 1.34, 1.57, 2.00): about 30% of grounders still over 80% speed at a fielder pop loose (60% for the pitcher) at 80% of the ball speed and stop 6 to 10 feet away (2.11), BOBBLE shows and he turns red; slower ones 20% or less': r"""() => {
+'bobble (versions 1.05, 1.34, 1.57, 2.00): about 30% of grounders still over 80% speed at a fielder pop loose (60% for the pitcher) and stop 6 to 10 feet away, in 0.3 s (2.11, 2.18), BOBBLE shows and he turns red; slower ones 20% or less': r"""() => {
   const g = { P: [0, 0], other: [0, 0], soft: [0, 0] }; let minRoll = 99, maxRoll = 0, called = false;
   for (let i = 0; i < 600; i++) {
     T.start(false); const S = T.C.S; S.seed = 1000 + i; const kind = ['P', 'other', 'soft'][i % 3]; T.hit(0, kind === 'soft' ? 2.2 : 4); if (kind === 'other') { S.F.P.x = 40; S.F['2B'].x = 0; S.F['2B'].y = 55; } /* the second baseman stands where the pitcher would be */
@@ -795,12 +795,12 @@ CHECKS = {
     res[outs + ' outs'] = { atCross, batterOnFirstTick: batAt, scoreUpTick: upAt, stillBatted: upAt != null }; }
   return { ok: res['0 outs'].atCross === 1 && res['2 outs'].atCross === 0 && res['2 outs'].scoreUpTick != null && res['2 outs'].scoreUpTick >= res['2 outs'].batterOnFirstTick, res }; }""",
 
-"bobble freeze (version 2.15): the fielder who bobbles it can't move for 0.25 s (15 ticks), then goes after the ball": r"""() => { const res = []; let tries = 0;
+"bobble freeze (versions 2.15, 2.18): the fielder who bobbles it can't move for 0.3 s (18 ticks), then goes after the ball": r"""() => { const res = []; let tries = 0;
  while (res.length < 6 && tries < 400) { tries++; T.start(true); const S = T.C.S; S.seed = 3000 + tries; T.hit(0, 3.6); let tb = null, id = null, p0 = null, still = 0, moved = null, tp = null;
    for (let i = 0; i < 200 && S.phase === 'batted'; i++) { T.C.tick(); if (S.bob && tb == null) { tb = S.t; id = S.bob.id; p0 = [S.F[id].x, S.F[id].y]; continue; }
      if (tb != null) { const d = Math.hypot(S.F[id].x - p0[0], S.F[id].y - p0[1]); if (d < 1e-6 && moved == null) still = S.t - tb; else if (moved == null) moved = S.t - tb; if (S.holder && tp == null) { tp = S.t - tb; break; } } }
    if (tb != null) res.push({ id, stillTicks: still, movedAt: moved, pickedAt: tp }); }
- return { ok: res.length >= 4 && res.every(r => r.movedAt >= 15 && r.movedAt <= 17 && r.pickedAt >= 18), res }; }""",
+ return { ok: res.length >= 4 && res.every(r => r.movedAt >= 18 && r.movedAt <= 20 && r.pickedAt >= 19), res }; }""",
 
 "no foul call before the bag (version 2.17): a ball off the line near home is not called until it passes first or third in foul ground, stops in foul ground, or is touched there; one that starts off the line but crosses the bag is fair": r"""() => { const res = {};
   const roll = (x0, y0, tx, ty, v) => { T.start(false); const S = T.C.S; S.phase = 'batted'; S.live = { kind: 'hit', still: 0 }; S.sw = null; const dx = tx - x0, dy = ty - y0, l = Math.hypot(dx, dy);
